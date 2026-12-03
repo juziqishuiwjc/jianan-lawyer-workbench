@@ -31,7 +31,7 @@
     { id: "civil",    icon: "⚖️", name: "民商事律师工具", desc: "期限计算 · 诉讼费 · 证据清单" },
     { id: "admin",    icon: "🏛", name: "行政律师工具", desc: "复议诉讼期限 · 要点清单" },
     { id: "nonlit",   icon: "📝", name: "非诉律师工具", desc: "合同审查 · 法律意见书" },
-    { id: "ai",       icon: "🤖", name: "AI 助手", desc: "自带 Key 本机存储 · DeepSeek/Kimi/通义直连 · 元典一键直达" }
+    { id: "ai",       icon: "🤖", name: "AI 助手", desc: "粘贴一个 DeepSeek Key 即可用 · Key 只存本机 · 元典直达" }
   ];
   var LINE = "criminal";
   var TOOL = null;           // 当前打开的轻工具
@@ -101,17 +101,11 @@
   function renderGrid() {
     var line = LINES.filter(function (l) { return l.id === LINE; })[0];
     var items = (TOOLS[LINE] || []).slice();
-    /* AI 条线：动态追加元典全家桶直达卡片（数据单一来源 assets/ai.js） */
-    if (LINE === "ai" && window.JantaiAI) {
-      window.JantaiAI.YUANDIAN_LINKS.forEach(function (l, i) {
-        items.push({ id: "yd" + i, icon: "🗂️", name: l.name + " ↗", desc: l.desc, ext: l.url });
-      });
-    }
     var html = '<p class="hint" style="margin:0 0 12px">' + esc(line.desc) + " · 点开即用，产出可导出 Word（.docx）</p>";
     if (LINE === "ai") {
       html += window.JantaiAI && window.JantaiAI.ready()
-        ? '<p class="hint" style="margin:0 0 12px;color:var(--ok,#16a34a)">🤖 AI 已就绪（' + esc(window.JantaiAI.PROVIDERS[window.JantaiAI.activeProvider()].name) + '）——会见提纲生成页会出现「AI 定制提纲」按钮</p>'
-        : '<p class="hint" style="margin:0 0 12px">🔑 先在「AI 接入设置」配置你自己的 API Key（只存本机浏览器）；配置好后，首次会见提纲页会出现「AI 定制提纲」按钮</p>';
+        ? '<p class="hint" style="margin:0 0 12px;color:var(--ok,#16a34a)">🤖 AI 已就绪（DeepSeek）——会见提纲生成页会出现「AI 定制提纲」按钮</p>'
+        : '<p class="hint" style="margin:0 0 12px">🔑 点开「AI 接入设置」，粘贴一个 DeepSeek Key 即可启用（只存你自己的浏览器，30 秒搞定）</p>';
     }
     html += '<div class="contacts-grid">';
     items.forEach(function (t) {
@@ -813,12 +807,9 @@
   function renderKssNav() {
     var D = (window.TOOLS_DATA && window.TOOLS_DATA.KSS_NAV) || [];
     var contacts = (window.CONTACTS_PUBLIC || []).concat(window.CONTACTS_PRIVATE || []);
-    var confName = { direct: "定位直达", near: "地标导航", search: "搜索兜底" };
 
     var html = '<div class="card dg-form-card"><h3>🧭 看守所导航 · 吉安市及各县</h3><div class="fields" style="padding-bottom:6px">'
-      + '<p class="hint" style="margin:4px 0 10px">坐标来自律协群律师微信位置分享（GCJ-02，与高德同坐标系）+《执业便利手册》地址交叉核对；'
-      + '<b>定位直达</b>=点导航直达看守所；<b>地标导航</b>=导到附近地标后按提示辨认；<b>搜索兜底</b>=暂无坐标用高德搜索。'
-      + "手机点开自动唤起高德 App，电脑打开网页版。</p>";
+      + '<p class="hint" style="margin:4px 0 10px">点击「高德导航」直达；「复制坐标」可粘贴到任意导航 App。手机自动唤起高德，电脑打开网页版。</p>';
 
     D.forEach(function (k, i) {
       var tel = contacts.filter(function (c) {
@@ -831,19 +822,15 @@
                              : amapSearchUrl(searchKw, "吉安");
       html += '<div class="frow" style="align-items:flex-start;gap:8px;padding:10px 0">'
         + '<div style="flex:1;min-width:0">'
-        +   '<div style="font-weight:700;font-size:14.5px">' + esc(k.name)
-        +     ' <span class="xs-cat-tag">' + (confName[k.conf] || "") + "</span></div>"
+        +   '<div style="font-weight:700;font-size:14.5px">' + esc(k.name) + "</div>"
         +   '<div style="font-size:12.5px;color:#666;margin-top:2px">' + esc(k.area) + " · " + esc(k.addr)
-        +     (phone ? ' · <a class="cc-tel" href="tel:' + esc(phone) + '" style="color:#1d4ed8;font-weight:700;text-decoration:none">' + esc(phone) + "</a>" : "") + "</div>"
-        +   '<div style="font-size:11.5px;color:#8a94a0;margin-top:3px">' + esc(k.note) + "</div>"
+        +     (phone ? ' · <a href="tel:' + esc(phone) + '" style="color:#1d4ed8;font-weight:700;text-decoration:none">' + esc(phone) + "</a>" : "") + "</div>"
         + "</div>"
-        + '<div style="display:flex;flex-direction:column;gap:5px;align-items:stretch;flex:none">'
+        + '<div style="display:flex;gap:5px;align-items:center;flex:none">'
         +   '<a class="btn btn-primary btn-sm" href="' + navHref + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">' + (hasCoord ? "🧭 高德导航" : "🔍 高德搜索") + "</a>"
-        +   (k.conf !== "direct" ? '<a class="btn btn-sm" href="' + amapSearchUrl(searchKw, "吉安") + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">🔍 搜索确认</a>' : "")
         +   (hasCoord ? '<button class="btn btn-sm kss-copy" data-coord="' + k.lng + "," + k.lat + '">📍 复制坐标</button>' : "")
         + "</div></div>";
     });
-    html += '<p class="hint" style="margin:8px 0 4px">坐标不准或新看守所落成？在群里发一条微信位置，用 SIWX 导出后重新提取即可更新本表（数据在 data/tools-data.js KSS_NAV）。</p>';
     html += "</div></div>";
     return html;
   }
