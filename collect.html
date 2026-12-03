@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>通讯录共建收集 · 吉安律师工作台</title>
+<meta name="description" content="吉安律师群策群力共建工作台通讯录：把你知道的法院、检察院、公安、看守所、仲裁委、司法鉴定等公开电话、地址、办公时间发给我们，核对后统一更新。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://schemas.openxmlformats.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📮</text></svg>">
+<link rel="stylesheet" href="assets/vendor/pico.min.css">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  body { background: #f2f5fa; }
+  .cl-wrap { max-width: 760px; margin: 0 auto; padding: 24px 18px 60px; }
+  .cl-head { background: linear-gradient(135deg, var(--blue-900), var(--blue-700)); color: #fff; border-radius: 14px; padding: 22px 24px; margin-bottom: 18px; }
+  .cl-head h1 { font-size: 20px; margin: 0 0 6px; }
+  .cl-head p { font-size: 13px; color: var(--gold-light, #f3d99b); margin: 0; line-height: 1.7; }
+  .cl-card { background: #fff; border: 1px solid var(--line, #e5e9f2); border-radius: 14px; padding: 18px 20px; margin-bottom: 16px; }
+  .cl-card h3 { font-size: 15px; margin: 0 0 12px; color: #1f2937; }
+  .cl-bigbox { width: 100%; min-height: 220px; padding: 14px 16px; font-size: 14.5px; line-height: 1.8;
+    border: 1.5px solid var(--line, #dbe3ef); border-radius: 10px; font-family: inherit; resize: vertical; }
+  .cl-bigbox:focus { outline: none; border-color: var(--accent, #1d4ed8); }
+  .cl-attach { border: 2px dashed var(--line, #dbe3ef); border-radius: 10px; padding: 20px 14px; text-align: center;
+    cursor: pointer; transition: all .12s; margin-bottom: 10px; }
+  .cl-attach:hover { border-color: var(--accent, #1d4ed8); background: #f6f9fd; }
+  .cl-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cl-thumb { position: relative; width: 76px; height: 76px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line, #e5e9f2); }
+  .cl-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .cl-thumb button { position: absolute; top: 2px; right: 2px; border: none; background: rgba(0,0,0,.55); color: #fff;
+    border-radius: 50%; width: 20px; height: 20px; line-height: 18px; cursor: pointer; font-size: 12px; padding: 0; }
+  .cl-submit { width: 100%; padding: 14px; font-size: 16px; font-weight: 700; border: none; border-radius: 12px;
+    background: var(--accent, #1d4ed8); color: #fff; cursor: pointer; transition: opacity .12s; }
+  .cl-submit:hover { opacity: .92; }
+  .cl-submit:disabled { opacity: .5; cursor: wait; }
+  .cl-privacy { font-size: 12px; color: #6b7280; line-height: 1.8; background: #f8fafc; border-radius: 10px; padding: 12px 16px; }
+  .cl-privacy b { color: #b45309; }
+  .cl-online { display: none; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 13.5px; }
+  .cl-msg { margin: 12px 0 0; font-size: 13.5px; line-height: 1.8; color: #15803d; }
+  .cl-msg.err { color: #dc2626; }
+  .cl-row { display: flex; gap: 10px; margin-bottom: 14px; }
+  .cl-row input { flex: 1; padding: 10px 14px; font-size: 14px; border: 1.5px solid var(--line, #dbe3ef); border-radius: 10px; font-family: inherit; }
+</style>
+</head>
+<body>
+
+<div class="cl-wrap">
+
+  <div class="cl-head">
+    <h1>📮 通讯录共建收集</h1>
+    <p>把你知道的法院、检察院、公安、看守所、仲裁委、司法鉴定等单位的<b>公开电话、地址、办公时间</b>发给我们，
+    维护者核对后统一更新进工作台，全吉安律师一起受益。</p>
+  </div>
+
+  <!-- 维护者若已开通在线收集表（腾讯问卷 / 腾讯文档收集表等），在脚本顶部 COLLECT.onlineFormUrl 填 URL 后本块自动显示 -->
+  <div class="cl-online" id="cl-online">
+    📨 本站已开通<b>在线提交</b>（支持手机直接传图，免下载转发）：
+    <a id="cl-online-link" href="#" target="_blank" rel="noopener noreferrer"><b>点此在线提交 ↗</b></a>
+  </div>
+
+  <div class="cl-card">
+    <h3>✏️ 想说的内容（选填，随便写，写清楚就行）</h3>
+    <textarea class="cl-bigbox" id="cl-text"
+      placeholder="比如：&#10;青原区人民法院立案庭电话换成 0796-8xxxxxx 了（2026年12月刚打的，能通）&#10;永丰县看守所搬迁到 XX 路新址&#10;泰和仲裁委办公时间改为周五下午不开门&#10;&#10;单位名、电话、地址、办公时间、来源（自己打的/群截图/官网）、截止时间……有什么写什么，格式随意。"></textarea>
+  </div>
+
+  <div class="cl-card">
+    <h3>📎 附件（选填，截图 / 照片，不限张数）</h3>
+    <div class="cl-attach" id="cl-attach">
+      <b>点击添加图片</b>（通讯录截图、通知照片、名片……手机拍照也行）
+      <input type="file" id="cl-file" accept="image/*,.pdf,.doc,.docx,.txt" multiple hidden>
+    </div>
+    <div class="cl-thumbs" id="cl-thumbs"></div>
+  </div>
+
+  <div class="cl-card">
+    <div class="cl-row">
+      <input type="text" id="cl-name" placeholder="你的称呼（选填，如：李律师 / 吉州所小王）">
+    </div>
+    <button type="button" id="cl-submit" class="cl-submit">📮 提交</button>
+    <p class="cl-msg" id="cl-msg"></p>
+  </div>
+
+  <div class="cl-privacy">
+    🔒 <b>只收公开机构信息</b>：请勿提交法官、书记员个人手机号或律师个人手机号；截图含此类信息的请先打码。
+    本页<b>纯本机处理</b>：文字和图片只在你的浏览器里打包成一个文件，不自动上传——点「提交」后会下载一个文件，
+    <b>把它发到吉安律师交流①群或私信维护者</b>即完成提交，维护者核对来源后统一更新进工作台。
+  </div>
+
+</div>
+
+<script src="assets/vendor/pizzip.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ===== 维护者配置 =====
+   * onlineFormUrl：开通在线收集表（腾讯问卷/腾讯文档收集表等，支持手机直传）后填入 URL，
+   *                页面自动出现「在线提交」入口；留空则不显示。
+   * group：        汇总文件提示发到哪个群。 */
+  var COLLECT = {
+    onlineFormUrl: "",
+    group: "吉安律师交流①群"
+  };
+
+  var $ = function (s) { return document.querySelector(s); };
+  var files = [];          // 附件 { name, data(Uint8Array), isImg, url(缩略图) }
+  var msgEl = $("#cl-msg");
+
+  function msg(text, cls) { msgEl.textContent = text; msgEl.className = "cl-msg" + (cls === "err" ? " err" : ""); }
+
+  /* 在线表单入口 */
+  if (COLLECT.onlineFormUrl) {
+    $("#cl-online-link").href = COLLECT.onlineFormUrl;
+    $("#cl-online").style.display = "block";
+  }
+
+  /* 提交人记忆 */
+  try { $("#cl-name").value = localStorage.getItem("cl_name") || ""; } catch (e) {}
+  $("#cl-name").addEventListener("change", function () {
+    try { localStorage.setItem("cl_name", this.value); } catch (e) {}
+  });
+
+  /* ---------- 附件 ---------- */
+  $("#cl-attach").addEventListener("click", function () { $("#cl-file").click(); });
+  $("#cl-file").addEventListener("change", function () {
+    var fs = this.files;
+    for (var i = 0; i < fs.length; i++) addFile(fs[i]);
+    this.value = "";
+  });
+  /* 拖拽 */
+  var attach = $("#cl-attach");
+  attach.addEventListener("dragover", function (e) { e.preventDefault(); attach.style.background = "#f6f9fd"; });
+  attach.addEventListener("dragleave", function () { attach.style.background = ""; });
+  attach.addEventListener("drop", function (e) {
+    e.preventDefault(); attach.style.background = "";
+    var fs = e.dataTransfer.files;
+    for (var i = 0; i < fs.length; i++) addFile(fs[i]);
+  });
+
+  function addFile(f) {
+    var reader = new FileReader();
+    var isImg = /^image\//.test(f.type);
+    reader.onload = function () {
+      var buf = new Uint8Array(reader.result);
+      var item = { name: f.name, data: buf, isImg: isImg, url: isImg ? URL.createObjectURL(f) : null, size: f.size };
+      files.push(item);
+      renderThumbs();
+    };
+    reader.readAsArrayBuffer(f);
+  }
+
+  function renderThumbs() {
+    var html = "";
+    files.forEach(function (f, i) {
+      html += '<div class="cl-thumb">'
+        + (f.isImg ? '<img src="' + f.url + '" alt="">' : '<div style="font-size:11px;padding:8px 4px;color:#555;text-align:center;word-break:break-all">' + esc(f.name) + "</div>")
+        + '<button type="button" data-i="' + i + '" title="移除">✕</button></div>';
+    });
+    $("#cl-thumbs").innerHTML = html;
+    $$("#cl-thumbs button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var i = +b.getAttribute("data-i");
+        if (files[i].url) URL.revokeObjectURL(files[i].url);
+        files.splice(i, 1);
+        renderThumbs();
+      });
+    });
+  }
+
+  function $$(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+  /* ---------- 提交：打包一个 zip 自动下载，转发即完成 ---------- */
+  $("#cl-submit").addEventListener("click", function () {
+    var btn = this;
+    var text = $("#cl-text").value.trim();
+    if (!text && !files.length) { msg("内容或附件至少填一样～（都选填，但总得告诉我点什么）", "err"); return; }
+
+    btn.disabled = true; btn.textContent = "⏳ 正在打包…";
+    try {
+      var d = new Date();
+      function p2(n) { return (n < 10 ? "0" : "") + n; }
+      var stamp = d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "_" + p2(d.getHours()) + p2(d.getMinutes());
+      var who = ($("#cl-name").value || "匿名").replace(/[\\/:*?"<>|]/g, "").trim();
+
+      /* 汇总文本 */
+      var L = [];
+      L.push("【通讯录共建收集】");
+      L.push("提交时间：" + d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()));
+      L.push("提交人：" + ($("#cl-name").value.trim() || "（未填）"));
+      L.push("");
+      L.push(text || "（无文字，内容见附件）");
+      if (files.length) {
+        L.push("");
+        L.push("附件 " + files.length + " 个：");
+        files.forEach(function (f, i) { L.push("  " + (i + 1) + ". " + f.name); });
+      }
+      L.push("");
+      L.push("（由「吉安律师工作台 · 通讯录共建收集」页本机生成，未上传服务器）");
+
+      var zip = new PizZip();
+      zip.file("汇总.txt", L.join("\r\n"));
+      files.forEach(function (f, i) {
+        var safe = f.name.replace(/[\\/:*?"<>|]/g, "_");
+        zip.file((i + 1) + "_" + safe, f.data, { binary: true });
+      });
+      var b64 = zip.generate({ type: "base64", compression: "DEFLATE" });
+
+      var a = document.createElement("a");
+      a.href = "data:application/zip;base64," + b64;
+      a.download = "通讯录收集_" + stamp + "_" + who + ".zip";
+      document.body.appendChild(a); a.click(); a.remove();
+
+      /* 成功后清空表单，方便下一次 */
+      $("#cl-text").value = "";
+      files.forEach(function (f) { if (f.url) URL.revokeObjectURL(f.url); });
+      files = [];
+      renderThumbs();
+
+      msg("✅ 打包完成，文件已开始下载（通讯录收集_xxx.zip）。请把它发到【" + COLLECT.group + "】或私信工作台维护者，即完成提交——维护者核对后会统一更新进工作台。谢谢共建！🙏", "");
+    } catch (e) {
+      msg("打包失败：" + e.message, "err");
+    }
+    btn.disabled = false; btn.textContent = "📮 提交";
+  });
+})();
+</script>
+</body>
+</html>

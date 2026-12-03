@@ -169,6 +169,31 @@ body {
 }
 .tab-panel.hidden, .hidden { display: none !important; }
 
+/* ================= 页脚：公检法公开数据收集 ================= */
+.foot-collect {
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  margin-top: 28px;
+  background: linear-gradient(135deg, #eff5ff, #ffffff);
+  border: 1px solid #d6e4ff;
+  border-left: 4px solid var(--gold);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  box-shadow: var(--shadow-sm);
+}
+.foot-collect .fc-body { flex: 1; min-width: 260px; }
+.foot-collect .fc-title { font-size: 15px; font-weight: 700; color: #111827; margin-bottom: 5px; }
+.foot-collect .fc-desc { font-size: 13px; color: #374151; margin: 0 0 6px; line-height: 1.7; }
+.foot-collect .fc-desc b { color: #1d4ed8; font-weight: 600; }
+.foot-collect .fc-tip { font-size: 12px; color: var(--ink-soft); margin: 0; line-height: 1.65; }
+.foot-collect .fc-btn {
+  display: inline-block; white-space: nowrap; text-decoration: none;
+  background: var(--accent); color: #fff !important;
+  border: 1px solid var(--accent); border-radius: 8px;
+  padding: 10px 20px; font-size: 14px; font-weight: 600;
+  box-shadow: var(--shadow-sm); transition: background .14s, transform .14s;
+}
+.foot-collect .fc-btn:hover { background: #1d4ed8; transform: translateY(-1px); }
+
 /* ================= 底部导航（移动端） ================= */
 .bottom-nav { display: none; }
 
@@ -437,6 +462,9 @@ dialog.dlg h3 { padding: 15px 20px; font-size: 16px; border-bottom: 1px solid va
   .topbar { padding: 10px 14px; position: sticky; top: 0; z-index: 40; }
   .tb-badge { display: none; }
   .container { padding: 14px 14px calc(70px + 20px); }
+
+  .foot-collect { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px 16px; }
+  .foot-collect .fc-btn { width: 100%; text-align: center; }
 
   .bottom-nav {
     display: grid; grid-template-columns: repeat(5, 1fr);
