@@ -1133,7 +1133,7 @@
       var seg = Math.min(net, b.cap) - lower;
       if (seg > 0) {
         var f = seg * b.rate;
-        rows.push([labels[i], "上限 " + rates[i], seg.toLocaleString("zh-CN") + " 元", fmt(f) + " 元"]);
+        rows.push([labels[i], "上限 " + rates[i], seg.toLocaleString("zh-CN") + " 元", fmtMoney(f) + " 元"]);
         total += f;
       }
       if (net <= b.cap) break;
