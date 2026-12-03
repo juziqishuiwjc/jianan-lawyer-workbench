@@ -85,8 +85,8 @@
 | `assets/delegate.js` | 委托手续模块（表单配置 / 智能带出 / 生成 / 历史 / 自定义模板） |
 | `assets/xingshi.js` | 刑事资料库模块（分类浏览 / 全文检索 / Markdown 渲染 / 会见提纲生成） |
 | `data/xingshi/` | 刑事法规库数据（`xingshi-index.js` 索引 + `cat-01~28.js` 分类内容 + `xingshi-meet.js` 提纲数据；**`cat-19.js` 吉安本地判例不入库**） |
-| `assets/gen-engine.js` + `assets/vendor/` | docx 渲染引擎（docxtemplater + pizzip，懒加载） |
-| `data/templates/*.docx.js` | 吉泰律所模板（base64 数据文件：民事 / 刑事 / 立案登记表） |
+| `assets/vendor/` | docx 渲染库（docxtemplater + pizzip + Pico CSS，全部本地化，由 `delegate.js` 按需懒加载） |
+| `data/templates/*.docx.js` | 吉泰律所模板（base64 数据文件，6 份：刑事辩护 / 民事诉讼 / 商事仲裁 / 劳动仲裁 / 会见介绍信 / 立案登记表） |
 | `data/links.js` | 常用网址数据（公开） |
 | `data/contacts-public.js` | 法院/检察院/公安/看守所/仲裁/鉴定等公开通讯录（公开，86 条） |
 | `data/contacts-private.example.js` | 敏感数据假示例（公开，教别人怎么填） |
@@ -105,4 +105,4 @@ MIT
 
 ---
 
-**最后更新**：2026-12-03（通用模板版委托手续上线：律所官方 6 模板 + 四类型勾选生成 + Pico CSS 新 UI；zxfw 链接修复；群聊天记录提炼；通讯录 409 条）
+**最后更新**：2026-12-03（通用模板版委托手续上线：律所官方 6 模板 + 四类型勾选生成 + Pico CSS 新 UI；zxfw 链接修复；群聊天记录提炼；通讯录 409 条。同日：新增 AGENTS.md 开发规范，修正文件索引中 `gen-engine.js` 等过时描述）
