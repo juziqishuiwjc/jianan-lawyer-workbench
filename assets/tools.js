@@ -31,6 +31,7 @@
     { id: "civil",    icon: "⚖️", name: "民商事律师工具", desc: "期限计算 · 诉讼费 · 证据清单" },
     { id: "admin",    icon: "🏛", name: "行政律师工具", desc: "复议诉讼期限 · 要点清单" },
     { id: "nonlit",   icon: "📝", name: "非诉律师工具", desc: "合同审查 · 法律意见书" },
+    { id: "pochan",   icon: "🏚", name: "破产业务律师工具", desc: "债权申报 · 清偿顺序 · 重整期限 · 管理人报酬" },
     { id: "ai",       icon: "🤖", name: "AI 助手", desc: "粘贴一个 DeepSeek Key 即可用 · Key 只存本机 · 元典直达" }
   ];
   var LINE = "criminal";
@@ -56,13 +57,24 @@
     ],
     admin: [
       { id: "deadline", icon: "⏰", name: "行政期限计算器", desc: "复议 60 日 / 起诉 6 个月 / 上诉 15 日，附条文", tool: true },
-      { id: "checklist", icon: "🏛️", name: "复议·诉讼要点清单", desc: "路径选择 / 材料清单 / 举证责任核查底稿", tool: true }
+      { id: "checklist", icon: "🏛️", name: "复议·诉讼要点清单", desc: "路径选择 / 材料清单 / 举证责任核查底稿", tool: true },
+      { id: "punish", icon: "⚖️", name: "行政处罚期限", desc: "2 年/5 年处罚时效 + 听证 5 日 + 履行规则（第 36/63/64/66 条）", tool: true },
+      { id: "permit", icon: "📜", name: "行政许可期限", desc: "20 日决定 + 延 10 + 统一办理 45/15 + 颁证 10 日（第 42/44 条）", tool: true },
+      { id: "misc", icon: "🗂️", name: "强制·公开·赔偿·审限", desc: "查封扣押 30+30 / 信息公开 20 工作日 / 赔偿 2 年 / 行诉审限", tool: true },
+      { id: "all", icon: "📋", name: "行政办案期限总表", desc: "20 项期限汇总速查（处罚/许可/强制/公开/赔偿/诉讼），附条文", tool: true }
     ],
     nonlit: [
       { id: "contract", icon: "🔍", name: "合同审查清单", desc: "六大模块 29 问审查底稿", tool: true },
       { id: "opinion", icon: "📝", name: "法律意见书骨架", desc: "五段式标准结构 + 免责声明，填空即用", tool: true },
       { id: "cap", icon: "¥", name: "金额转大写", desc: "人民币大写一键转换，写合同文书必备", tool: true },
       { id: "date", icon: "📆", name: "日期推算", desc: "起算 + N 日/周/月/年，两日期差，支持工作日模式", tool: true }
+    ],
+    pochan: [
+      { id: "declare", icon: "📮", name: "债权申报期限", desc: "受理 25 日公告 + 申报期限 30～90 日（第 14/45 条）", tool: true },
+      { id: "checklist", icon: "🗂️", name: "申报登记与审查清单", desc: "登记八项 + 审查六项（深圳规程/操作指引，源自律协开源库）", tool: true },
+      { id: "order", icon: "⚖️", name: "清偿顺序速查", desc: "第 113 条原文 + 四层顺序表 + 职工债权免申报", tool: true },
+      { id: "reorg", icon: "🔄", name: "重整计划期限", desc: "裁定重整后 6 个月 + 延 3 个月（第 79 条）", tool: true },
+      { id: "fee", icon: "💰", name: "管理人报酬计算", desc: "法释〔2007〕9 号第 2 条七档分段（12%～0.5%）", tool: true }
     ],
     ai: [
       { id: "setting", icon: "🔑", name: "AI 接入设置", desc: "配置你自己的大模型 API Key（本机存储不上传）· 一键测试连通 · 费用自理", tool: true, aiSetting: true }
@@ -841,6 +853,305 @@
     html += "</div></div>";
     return html;
   }
+
+  /* ================= 行政扩展 / 破产（第二波） ================= */
+  TOOL_FORMS["admin.punish"] = function () {
+    return '<div class="form-grid" style="padding:12px 16px 4px">'
+      + '<label>违法行为发生/终了之日 <em>*</em><input type="date" id="t-d1"></label>'
+      + '<label>是否涉及生命健康/金融安全且有危害后果<select id="t-5y"><option value="0">否（2 年时效）</option><option value="1">是（5 年时效）</option></select></label>'
+      + '<label>听证告知日（选填，加算听证期限）<input type="date" id="t-d2"></label>'
+      + "</div>";
+  };
+  TOOL_FORMS["admin.permit"] = function () {
+    return '<div class="form-grid" style="padding:12px 16px 4px">'
+      + '<label>行政许可申请受理日 <em>*</em><input type="date" id="t-d1"></label>'
+      + "</div>";
+  };
+  TOOL_FORMS["admin.misc"] = function () {
+    var items = [["seal", "查封扣押 30 日 + 延长 30 日"], ["exec", "申请法院强制执行（3 个月）"], ["info", "政府信息公开（20 工作日 + 20）"], ["comp", "国家赔偿时效（2 年）"], ["suit1", "行诉一审（6 个月）"], ["suit2", "行诉简易程序（45 日）"], ["suit3", "行诉二审（3 个月）"], ["answer", "被告答辩（15 日）"]];
+    var checks = items.map(function (x) { return '<label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" class="t-mc" value="' + x[0] + '" checked> ' + esc(x[1]) + "</label>"; }).join("");
+    return '<div class="form-grid" style="padding:12px 16px 4px">'
+      + '<label>起算日 <em>*</em><input type="date" id="t-d1"></label>'
+      + '<p class="hint" style="margin:4px 0 0">各项目起算日含义见结果表备注；信息公开按工作日计算（跳过周六日）。</p>'
+      + '<label class="full" style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;flex-wrap:wrap;gap:10px 18px">' + checks + "</div></label>"
+      + "</div>";
+  };
+  TOOL_FORMS["admin.all"] = function () {
+    return '<div class="fields" style="padding:12px 16px 4px"><p class="hint">静态总表：20 项行政办案期限一页速查，点「生成」预览可导出 Word。</p></div>';
+  };
+  TOOL_FORMS["pochan.declare"] = function () {
+    return '<div class="form-grid" style="padding:12px 16px 4px">'
+      + '<label>受理破产裁定日 <em>*</em><input type="date" id="t-d1"></label>'
+      + '<label>公告日（选填，默认同受理裁定日）<input type="date" id="t-d2"></label>'
+      + '<label>指定管理人决定书收到日（选填）<input type="date" id="t-mgr"></label>'
+      + "</div>";
+  };
+  TOOL_FORMS["pochan.checklist"] = function () {
+    return '<div class="fields" style="padding:12px 16px 4px"><p class="hint">债权申报登记与实质审查核查底稿（源自律协开源库 pa1nrui1/legal-skills《债权申报与审查》，操作指引口径）。</p></div>';
+  };
+  TOOL_FORMS["pochan.order"] = function () {
+    return '<div class="fields" style="padding:12px 16px 4px"><p class="hint">第 113 条清偿顺序原文 + 四层顺序表，点「生成」预览可导出 Word。</p></div>';
+  };
+  TOOL_FORMS["pochan.reorg"] = function () {
+    return '<div class="form-grid" style="padding:12px 16px 4px">'
+      + '<label>重整裁定日 <em>*</em><input type="date" id="t-d1"></label>'
+      + "</div>";
+  };
+  TOOL_FORMS["pochan.fee"] = function () {
+    return '<div class="form-grid" style="padding:12px 16px 4px">'
+      + '<label>最终清偿财产价值总额（元）<em>*</em><input type="number" id="t-amt" min="0" step="0.01" placeholder="如：80000000"></label>'
+      + '<label>担保权人优先受偿的担保物价值（元，选填，将从总额扣除）<input type="number" id="t-pre" min="0" step="0.01"></label>'
+      + "</div>";
+  };
+
+  function addWorkdays(base, n) {
+    var d = new Date(base), left = n;
+    while (left > 0) {
+      d.setDate(d.getDate() + 1);
+      var dow = d.getDay();
+      if (dow !== 0 && dow !== 6) left--;
+    }
+    return d;
+  }
+
+  TOOL_BUILDERS["admin.punish"] = function (D) {
+    var st = $("#t-status");
+    var d1 = $("#t-d1").value;
+    if (!d1) { st.textContent = "❌ 请填写违法行为发生/终了之日"; st.style.color = ""; return; }
+    var y5 = $("#t-5y").value === "1";
+    var d2 = $("#t-d2").value;
+    var limit = y5 ? addMonths(new Date(d1 + "T00:00:00"), 60) : addMonths(new Date(d1 + "T00:00:00"), 24);
+    var rows = [["行政处罚时效（" + (y5 ? "5 年" : "2 年") + "）", "自违法行为发生/终了之日起算", "**" + fmt(limit) + "** 届满", y5 ? "涉及生命健康/金融安全且有危害后果（第36条）" : "一般情形（第36条）"]];
+    if (d2) rows.push(["要求听证截止", "听证告知后 5 日内提出（第64条）", fmt(addDays(new Date(d2 + "T00:00:00"), 5)), "第64条"]);
+    rows.push(["听证通知", "举行听证的 7 日前通知", "按拟听证日倒推", "第64条"]);
+    rows.push(["罚款/处罚履行", "行政处罚决定书载明的期限内", "以决定书为准", "第66条；经济困难可申请暂缓/分期"]);
+    var doc = {
+      title: "行政处罚期限测算表",
+      meta: [nowStr() + " 生成 · 处罚时效、听证、履行期限速算"],
+      sections: [
+        { h: "一、测算结果", table: { head: ["事项", "规则", "节点", "依据"], rows: rows } },
+        { quote: D.ADMIN_LAW.punish36 },
+        { quote: D.ADMIN_LAW.hear63 },
+        { quote: D.ADMIN_LAW.hear64 },
+        { quote: D.ADMIN_LAW.perform66 }
+      ]
+    };
+    showDoc(doc, "行政处罚期限测算表");
+  };
+
+  TOOL_BUILDERS["admin.permit"] = function (D) {
+    var st = $("#t-status");
+    var d1 = $("#t-d1").value;
+    if (!d1) { st.textContent = "❌ 请填写受理日"; st.style.color = ""; return; }
+    var b = new Date(d1 + "T00:00:00");
+    var rows = [
+      ["作出许可决定（一般）", "受理 + 20 日", "**" + fmt(addDays(b, 20)) + "**", "第42条"],
+      ["延长后（本机关负责人批准）", "受理 + 30 日", fmt(addDays(b, 30)), "第42条（延长 10 日）"],
+      ["统一/联合/集中办理", "受理 + 45 日", fmt(addDays(b, 45)), "第42条"],
+      ["统一办理延长后", "受理 + 60 日", fmt(addDays(b, 60)), "第42条（延长 15 日）"],
+      ["颁证/送达（按 20 日决定计）", "决定后 + 10 日", fmt(addDays(addDays(b, 20), 10)), "第44条"]
+    ];
+    var doc = {
+      title: "行政许可期限测算表",
+      meta: [nowStr() + " 生成 · 以受理日为起算"],
+      sections: [
+        { h: "一、测算结果", table: { head: ["事项", "规则", "届满日", "依据"], rows: rows } },
+        { quote: D.ADMIN_LAW.permit42 },
+        { quote: D.ADMIN_LAW.permit44 }
+      ]
+    };
+    showDoc(doc, "行政许可期限测算表");
+  };
+
+  TOOL_BUILDERS["admin.misc"] = function (D) {
+    var st = $("#t-status");
+    var d1 = $("#t-d1").value;
+    if (!d1) { st.textContent = "❌ 请填写起算日"; st.style.color = ""; return; }
+    var b = new Date(d1 + "T00:00:00");
+    var picked = $$(".t-mc:checked").map(function (c) { return c.value; });
+    if (!picked.length) { st.textContent = "❌ 请至少勾选一项"; st.style.color = ""; return; }
+    var map = {
+      seal: [["查封、扣押（初始）", "起算日 + 30 日", fmt(addDays(b, 30)), "强制法第25条"], ["查封、扣押（延长后）", "最长 + 60 日", fmt(addDays(b, 60)), "第25条：延长不得超过30日"]],
+      exec: [["申请人民法院强制执行", "期限届满日 + 3 个月", fmt(addMonths(b, 3)), "强制法第53条（起算=不复议不诉讼且不履行期限届满日）"]],
+      info: [["政府信息公开答复", "收到申请 + 20 个工作日", fmt(addWorkdays(b, 20)), "信息公开条例第33条"], ["延长答复（最长）", "再 + 20 个工作日", fmt(addWorkdays(b, 40)), "第33条（工作日，跳过周六日）"]],
+      comp: [["国家赔偿请求时效（2 年）", "知道/应当知道之日起 + 2 年", fmt(addMonths(b, 24)), "国家赔偿法第39条（羁押等限制自由期间不计入）"]],
+      suit1: [["行政诉讼一审审限", "立案 + 6 个月", fmt(addMonths(b, 6)), "行诉法第81条"]],
+      suit2: [["行政诉讼简易程序审限", "立案 + 45 日", fmt(addDays(b, 45)), "行诉法第83条"]],
+      suit3: [["行政诉讼二审审限", "收到上诉状 + 3 个月", fmt(addMonths(b, 3)), "行诉法第88条"]],
+      answer: [["被告提交证据、答辩状", "收到起诉状副本 + 15 日", fmt(addDays(b, 15)), "行诉法第67条"]]
+    };
+    var rows = [];
+    picked.forEach(function (k) { (map[k] || []).forEach(function (r) { rows.push(r); }); });
+    var doc = {
+      title: "行政办案期限测算表（强制·公开·赔偿·审限）",
+      meta: [nowStr() + " 生成 · 起算日：" + fmt(b) + " · 各项目起算日含义见各行备注"],
+      sections: [
+        { h: "一、测算结果", table: { head: ["事项", "规则", "届满日", "依据"], rows: rows } },
+        { quote: D.ADMIN_LAW.force25 },
+        { quote: D.ADMIN_LAW.info33 },
+        { quote: D.ADMIN_LAW.comp39 },
+        { quote: D.ADMIN_LAW.suit81 }
+      ]
+    };
+    showDoc(doc, "行政办案期限测算表", "已生成 " + rows.length + " 项期限");
+  };
+
+  TOOL_BUILDERS["admin.all"] = function (D) {
+    var rows = [
+      ["行政处罚时效（一般）", "2 年（违法行为发生/终了之日起）", "处罚法 36"],
+      ["行政处罚时效（涉生命健康/金融安全且有危害后果）", "5 年", "处罚法 36"],
+      ["要求听证", "告知后 5 日内提出", "处罚法 64"],
+      ["听证通知", "举行听证 7 日前通知", "处罚法 64"],
+      ["罚款履行", "处罚决定书载明的期限内（可申请暂缓/分期）", "处罚法 66"],
+      ["行政许可决定", "受理后 20 日（可延 10 日）", "许可法 42"],
+      ["行政许可（统一/联合/集中办理）", "45 日（可延 15 日）", "许可法 42"],
+      ["颁发、送达许可证件", "准予决定作出后 10 日", "许可法 44"],
+      ["查封、扣押", "30 日（可延长 30 日；检测检疫期间不计入）", "强制法 25"],
+      ["申请人民法院强制执行", "不复议不诉讼不履行期限届满后 3 个月", "强制法 53"],
+      ["政府信息公开答复", "收到申请 20 个工作日（可延 20 个工作日）", "信息公开条例 33"],
+      ["国家赔偿请求时效", "2 年（限制人身自由期间不计入）", "国家赔偿法 39"],
+      ["行政复议申请", "知道行为之日起 60 日", "行政复议法 20"],
+      ["行政复议决定", "受理后 60 日（可延 30 日；简易程序 30 日）", "行政复议法 62"],
+      ["不服复议决定起诉", "收到复议决定书之日起 15 日", "行政诉讼法 45"],
+      ["直接起诉", "知道/应当知道行为之日起 6 个月", "行政诉讼法 46"],
+      ["被告提交证据与答辩状", "收到起诉状副本后 15 日", "行政诉讼法 67"],
+      ["行政诉讼一审审限", "立案后 6 个月", "行政诉讼法 81"],
+      ["行政诉讼简易程序审限", "立案后 45 日", "行政诉讼法 83"],
+      ["行政诉讼二审审限", "收到上诉状后 3 个月", "行政诉讼法 88"],
+      ["行政上诉期", "判决 15 日 / 裁定 10 日", "行政诉讼法 85"]
+    ];
+    var doc = {
+      title: "行政办案期限总速查表（21 项）",
+      meta: [nowStr() + " 生成 · 全部期限附法条依据，条文经北大法宝逐条核对"],
+      sections: [
+        { table: { head: ["事项", "期限", "依据"], rows: rows } },
+        { quote: "使用提示：期限起算点各异（知道之日 / 受理之日 / 立案之日 / 期限届满之日），个案计算请用对应计算器并核对起算日；「工作日」项目不含法定节假日。" }
+      ]
+    };
+    showDoc(doc, "行政办案期限总速查表");
+  };
+
+  TOOL_BUILDERS["pochan.declare"] = function (D) {
+    var st = $("#t-status");
+    var acc = $("#t-d1").value;
+    if (!acc) { st.textContent = "❌ 请填写受理破产裁定日"; st.style.color = ""; return; }
+    var pub = $("#t-d2").value || acc;
+    var mgr = $("#t-mgr").value;
+    var a = new Date(acc + "T00:00:00");
+    var p = new Date(pub + "T00:00:00");
+    var rows = [
+      ["通知已知债权人（管理人）", "受理后 10 日内（深圳规程 28 条）", fmt(addDays(a, 10)), "深圳中院破产案件审理规程第28条"],
+      ["发布公告（最迟）", "受理后 25 日内", fmt(addDays(a, 25)), "破产法 14"],
+      ["债权申报期起算", "公告之日", fmt(p), "破产法 45"],
+      ["申报期限最短届满", "公告 + 30 日", "**" + fmt(addDays(p, 30)) + "**", "破产法 45"],
+      ["申报期限最长届满", "公告 + 90 日", fmt(addDays(p, 90)), "破产法 45（30～90 日由法院确定）"]
+    ];
+    if (mgr) rows.push(["管理人通知已知债权人", "收到指定决定书后 10 日内", fmt(addDays(new Date(mgr + "T00:00:00"), 10)), "深圳规程 28 条"]);
+    var doc = {
+      title: "破产债权申报期限测算表",
+      meta: [nowStr() + " 生成 · 受理裁定日 " + fmt(a) + " · 公告日 " + fmt(p)],
+      sections: [
+        { h: "一、期限节点", table: { head: ["事项", "规则", "节点", "依据"], rows: rows } },
+        { quote: D.POCHAN.law14 },
+        { quote: D.POCHAN.law45 },
+        { quote: D.POCHAN.law46 }
+      ]
+    };
+    showDoc(doc, "破产债权申报期限测算表");
+  };
+
+  TOOL_BUILDERS["pochan.checklist"] = function (D) {
+    var doc = {
+      title: "债权申报登记与审查清单",
+      meta: [nowStr() + " 生成 · 源自律协开源库 pa1nrui1/legal-skills《债权申报与审查》+ 破产法条文"],
+      sections: [
+        { h: "一、登记项目（操作指引口径）", items: D.POCHAN.register },
+        { h: "二、实质审查要点", items: D.POCHAN.review },
+        { quote: D.POCHAN.law49 },
+        { quote: D.POCHAN.law57 },
+        { quote: D.POCHAN.law56 },
+        { quote: D.POCHAN.law48 }
+      ]
+    };
+    showDoc(doc, "债权申报登记与审查清单");
+  };
+
+  TOOL_BUILDERS["pochan.order"] = function (D) {
+    var rows = [
+      ["① 破产费用 + 共益债务", "随时清偿（破产费用优先于共益债务）", "破产法 41/42/43"],
+      ["② 职工债权", "工资 + 医疗/伤残补助/抚恤 + 个人账户基本养老/医疗 + 法定补偿金（**职工债权不必申报**，第48条）", "破产法 113（一）/48"],
+      ["③ 社保（除职工个人账户部分）与税款", "欠缴的社保费用 + 破产人所欠税款", "破产法 113（二）"],
+      ["④ 普通破产债权", "含无担保债权、担保物不足清偿的差额", "破产法 113（三）"]
+    ];
+    var doc = {
+      title: "破产清偿顺序速查表",
+      meta: [nowStr() + " 生成 · 破产财产不足清偿同一顺序的按比例分配"],
+      sections: [
+        { h: "一、清偿顺序", table: { head: ["顺序", "内容", "依据"], rows: rows } },
+        { quote: D.POCHAN.law113 },
+        { quote: D.POCHAN.law48 },
+        { quote: "提示：担保债权就担保物优先受偿（别除权），不参与上述顺序；董监高工资按企业职工平均工资计算（第113条末款）。" }
+      ]
+    };
+    showDoc(doc, "破产清偿顺序速查表");
+  };
+
+  TOOL_BUILDERS["pochan.reorg"] = function (D) {
+    var st = $("#t-status");
+    var d1 = $("#t-d1").value;
+    if (!d1) { st.textContent = "❌ 请填写重整裁定日"; st.style.color = ""; return; }
+    var b = new Date(d1 + "T00:00:00");
+    var rows = [
+      ["提交重整计划草案（法定期限）", "裁定重整之日起 6 个月", "**" + fmt(addMonths(b, 6)) + "**", "破产法 79"],
+      ["延期后最迟", "经请求有正当理由可裁定延期 3 个月", fmt(addMonths(b, 9)), "破产法 79"]
+    ];
+    var doc = {
+      title: "重整计划期限测算表",
+      meta: [nowStr() + " 生成 · 重整裁定日 " + fmt(b)],
+      sections: [
+        { h: "一、期限节点", table: { head: ["事项", "规则", "节点", "依据"], rows: rows } },
+        { quote: D.POCHAN.law79 },
+        { quote: D.POCHAN.law46 },
+        { quote: "提示：未按期提出重整计划草案的，人民法院应当裁定终止重整程序并宣告债务人破产（第79条）；重整期间附利息债权自破产申请受理时起停止计息（第46条）。" }
+      ]
+    };
+    showDoc(doc, "重整计划期限测算表");
+  };
+
+  TOOL_BUILDERS["pochan.fee"] = function (D) {
+    var st = $("#t-status");
+    var amt = parseFloat($("#t-amt").value);
+    var pre = parseFloat($("#t-pre").value) || 0;
+    if (!(amt > 0)) { st.textContent = "❌ 请输入最终清偿财产价值总额"; st.style.color = ""; return; }
+    var net = amt - pre;
+    if (!(net > 0)) { st.textContent = "❌ 扣除担保物价值后金额应大于 0"; st.style.color = ""; return; }
+    var labels = ["≤100 万", "100 万～500 万部分", "500 万～1000 万部分", "1000 万～5000 万部分", "5000 万～1 亿部分", "1 亿～5 亿部分", "5 亿以上部分"];
+    var rates = ["12%", "10%", "8%", "6%", "3%", "1%", "0.5%"];
+    var lower = 0, total = 0, rows = [];
+    for (var i = 0; i < D.POCHAN.feeBrackets.length; i++) {
+      var b = D.POCHAN.feeBrackets[i];
+      var seg = Math.min(net, b.cap) - lower;
+      if (seg > 0) {
+        var f = seg * b.rate;
+        rows.push([labels[i], "上限 " + rates[i], seg.toLocaleString("zh-CN") + " 元", fmt(f) + " 元"]);
+        total += f;
+      }
+      if (net <= b.cap) break;
+      lower = b.cap;
+    }
+    total = Math.round(total * 100) / 100;
+    var doc = {
+      title: "管理人报酬测算表",
+      meta: ["最终清偿财产价值总额 " + fmtMoney(amt) + " 元" + (pre > 0 ? "（扣除担保物价值 " + fmtMoney(pre) + " 元后计 " + fmtMoney(net) + " 元）" : "") + " · " + nowStr() + " 生成"],
+      sections: [
+        { h: "一、分段测算（比例上限）", table: { head: ["档次", "比例上限", "适用金额", "报酬上限"], rows: rows } },
+        { paras: ["**管理人报酬比例上限合计：" + fmtMoney(total) + " 元**"] },
+        { quote: D.POCHAN.feeNote },
+        { quote: "提示：表中结果为法定比例上限，法院在限内确定具体比例；本测算以「最终清偿财产价值总额」为基数，担保物价值依规扣除。" }
+      ]
+    };
+    showDoc(doc, "管理人报酬测算表", "报酬上限合计 " + fmtMoney(total) + " 元");
+  };
 
   /* ================= 事件 ================= */
   function bind() {
