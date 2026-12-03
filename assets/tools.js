@@ -27,10 +27,11 @@
   }
 
   var LINES = [
-    { id: "criminal", icon: "🛡", name: "刑事律师工具", desc: "会见提纲 · 37 天速查 · 委托手续" },
+    { id: "criminal", icon: "🛡", name: "刑事律师工具", desc: "资料库 · 会见提纲 · 37 天速查 · 委托手续" },
     { id: "civil",    icon: "⚖️", name: "民商事律师工具", desc: "期限计算 · 诉讼费 · 证据清单" },
     { id: "admin",    icon: "🏛", name: "行政律师工具", desc: "复议诉讼期限 · 要点清单" },
-    { id: "nonlit",   icon: "📝", name: "非诉律师工具", desc: "合同审查 · 法律意见书" }
+    { id: "nonlit",   icon: "📝", name: "非诉律师工具", desc: "合同审查 · 法律意见书" },
+    { id: "ai",       icon: "🤖", name: "AI 助手", desc: "自带 Key 本机存储 · DeepSeek/Kimi/通义直连 · 元典一键直达" }
   ];
   var LINE = "criminal";
   var TOOL = null;           // 当前打开的轻工具
@@ -38,6 +39,7 @@
 
   var TOOLS = {
     criminal: [
+      { id: "xslib", icon: "📚", name: "刑事资料库", desc: "146 份法规/司法解释全文检索 · 江西量刑细则 · 吉安本地判例（本地判例不入公开仓库）", link: "xingshi" },
       { id: "meet", icon: "🕯️", name: "首次会见提纲", desc: "讲案情即出提纲：含江西量刑细则、吉安本地判例、37 天节点", link: "meet" },
       { id: "nav", icon: "🧭", name: "看守所导航", desc: "吉安市及各县看守所一键高德导航（群定位坐标，直达不迷路）", tool: true },
       { id: "c37", icon: "⏱", name: "37 天黄金期速查", desc: "刑拘→批捕节点表 + 刑诉法 91/156 条原文", tool: true },
@@ -62,6 +64,9 @@
       { id: "opinion", icon: "📝", name: "法律意见书骨架", desc: "五段式标准结构 + 免责声明，填空即用", tool: true },
       { id: "cap", icon: "¥", name: "金额转大写", desc: "人民币大写一键转换，写合同文书必备", tool: true },
       { id: "date", icon: "📆", name: "日期推算", desc: "起算 + N 日/周/月/年，两日期差，支持工作日模式", tool: true }
+    ],
+    ai: [
+      { id: "setting", icon: "🔑", name: "AI 接入设置", desc: "配置你自己的大模型 API Key（本机存储不上传）· 一键测试连通 · 费用自理", tool: true, aiSetting: true }
     ]
   };
 
@@ -96,14 +101,29 @@
 
   function renderGrid() {
     var line = LINES.filter(function (l) { return l.id === LINE; })[0];
+    var items = (TOOLS[LINE] || []).slice();
+    /* AI 条线：动态追加元典全家桶直达卡片（数据单一来源 assets/ai.js） */
+    if (LINE === "ai" && window.JantaiAI) {
+      window.JantaiAI.YUANDIAN_LINKS.forEach(function (l, i) {
+        items.push({ id: "yd" + i, icon: "🗂️", name: l.name + " ↗", desc: l.desc, ext: l.url });
+      });
+    }
     var html = '<p class="hint" style="margin:0 0 12px">' + esc(line.desc) + " · 点开即用，产出可导出 Word（.docx）</p>";
+    if (LINE === "ai") {
+      html += window.JantaiAI && window.JantaiAI.ready()
+        ? '<p class="hint" style="margin:0 0 12px;color:var(--ok,#16a34a)">🤖 AI 已就绪（' + esc(window.JantaiAI.PROVIDERS[window.JantaiAI.activeProvider()].name) + '）——会见提纲生成页会出现「AI 定制提纲」按钮</p>'
+        : '<p class="hint" style="margin:0 0 12px">🔑 先在「AI 接入设置」配置你自己的 API Key（只存本机浏览器）；配置好后，首次会见提纲页会出现「AI 定制提纲」按钮</p>';
+    }
     html += '<div class="contacts-grid">';
-    (TOOLS[LINE] || []).forEach(function (t) {
+    items.forEach(function (t) {
+      var openBtn = t.ext
+        ? '<a class="btn btn-primary btn-open" href="' + esc(t.ext) + '" target="_blank" rel="noopener noreferrer" style="width:100%">打开 ↗</a>'
+        : '<button class="btn btn-primary btn-open" data-tool="' + esc(t.id) + '" style="width:100%">打开</button>';
       html += '<div class="card" style="padding:16px">'
         + '<div style="font-size:30px;line-height:1">' + t.icon + "</div>"
         + '<h3 style="margin:10px 0 6px;font-size:16.5px">' + esc(t.name) + "</h3>"
         + '<p style="color:#666;font-size:13px;line-height:1.6;margin:0 0 12px">' + esc(t.desc) + "</p>"
-        + '<button class="btn btn-primary btn-open" data-tool="' + t.id + '" style="width:100%">打开</button>'
+        + openBtn
         + "</div>";
     });
     html += "</div>";
@@ -113,6 +133,11 @@
   function renderToolView() {
     var t = curTool();
     var html = '<button class="btn btn-sm" id="t-back" style="margin-bottom:12px">← 返回' + esc(lineName()) + "</button>";
+    /* AI 接入设置：面板由 assets/ai.js 渲染（特判，无「生成」按钮） */
+    if (LINE === "ai" && t.aiSetting) {
+      var m = window.JantaiAI.mountSetting();
+      return html + '<div class="card dg-form-card" id="ai-setting-panel">' + m.html + "</div>";
+    }
     /* 看守所导航：非文档生成型工具，特判渲染 */
     if (LINE === "criminal" && TOOL === "nav") {
       return html + renderKssNav();
@@ -836,6 +861,12 @@
     });
     var back = $("#t-back", main);
     if (back) back.addEventListener("click", function () { TOOL = null; render(); });
+    /* AI 接入设置面板：事件绑定交给 assets/ai.js（渲染已由 renderToolView 完成） */
+    if (LINE === "ai" && TOOL === "setting" && window.JantaiAI) {
+      var panel = $("#ai-setting-panel", main);
+      if (panel) window.JantaiAI.mountSetting().bind();
+      return;
+    }
     var gen = $("#t-gen", main);
     if (gen) gen.addEventListener("click", function () {
       var st = $("#t-status"); st.style.color = "";
