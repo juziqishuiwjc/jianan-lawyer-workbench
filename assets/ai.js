@@ -39,10 +39,33 @@
     { name: "元典开放平台", url: "https://open.chineselaw.com", desc: "法律 AI API / MCP：法规·案例·企业·证券·幻觉校验（按量积分计费）" }
   ];
 
-  /* ================= 全所共享体验通道（可选，不入库定向分发） ================= */
+  /* ================= 全所共享体验通道（可选，不入库定向分发） =================
+   * data/ai-shared.js（.gitignore 排除）定义 window.AI_SHARED：
+   *   单 Key：  { key: "sk-…", note: "…" }
+   *   多 Key 轮换（推荐）：{ keys: ["sk-a", "sk-b", "sk-c"], note: "…" }
+   *   可选覆盖 base/model（如共享走硅基流动的开源 DeepSeek 免费档：
+   *     { base: "https://api.siliconflow.cn/v1",
+   *       model: "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B", keys: [...] } )
+   * 轮换策略：round-robin（游标存本机 localStorage），401/402/429 自动切换下一个重试。 */
   function shared() {
     var s = window.AI_SHARED;
-    return (s && s.key) ? s : null;
+    if (!s) return null;
+    var keys = [];
+    if (Array.isArray(s.keys)) {
+      keys = s.keys.filter(function (k) { return k && typeof k === "string"; });
+    } else if (s.key) {
+      keys = [s.key];
+    }
+    if (!keys.length) return null;
+    return { keys: keys, base: s.base, model: s.model, note: s.note };
+  }
+  var LS_ROT = "jantai_shared_rot";
+  function pickSharedKey(sh) {
+    var idx = 0;
+    try { idx = parseInt(localStorage.getItem(LS_ROT) || "0", 10) || 0; } catch (e) {}
+    var k = sh.keys[idx % sh.keys.length];
+    try { localStorage.setItem(LS_ROT, String(idx + 1)); } catch (e) {}
+    return k;
   }
 
   /* ================= Key 存取（仅本机 localStorage） ================= */
@@ -61,28 +84,31 @@
     try { localStorage.setItem(LS_KEY, JSON.stringify({ key: k })); return true; }
     catch (e) { return false; }
   }
-  /* 实际生效通道：律师自配 Key 优先，否则回落共享体验 */
+  /* 实际生效通道：律师自配 Key 优先，否则回落共享体验（多 Key 轮换） */
   function effective() {
     var own = getKey();
-    if (own) return { key: own, base: DS_BASE, model: DS_MODEL, source: "own" };
+    if (own) return { keys: [own], base: DS_BASE, model: DS_MODEL, source: "own" };
     var s = shared();
-    if (s) return { key: s.key, base: s.base || DS_BASE, model: s.model || DS_MODEL, source: "shared" };
+    if (s) return { keys: s.keys, base: s.base || DS_BASE, model: s.model || DS_MODEL, source: "shared" };
     return null;
   }
   function ready() { return !!effective(); }
 
-  /* ================= 调用（OpenAI 兼容，非流式） ================= */
-  function chat(messages, opts) {
+  /* ================= 调用（OpenAI 兼容，非流式；共享通道失效自动轮换） ================= */
+  function chat(messages, opts) { return doChat(messages, opts, 0); }
+
+  function doChat(messages, opts, attempt) {
     opts = opts || {};
     var eff = effective();
     if (!eff) {
       return Promise.reject(new Error("尚未配置 DeepSeek API Key——请到「律师工具 → AI 助手」粘贴 Key（只存本机浏览器）"));
     }
+    var key = (eff.source === "shared") ? pickSharedKey(eff) : eff.keys[0];
     var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, opts.timeout || 120000);
     return fetch(eff.base + "/chat/completions", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + eff.key },
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
       body: JSON.stringify({
         model: opts.model || eff.model,
         messages: messages,
@@ -92,10 +118,16 @@
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (r) {
       clearTimeout(timer);
+      /* 共享通道遇到 401/402/429：自动换下一个 Key 重试（全部轮完才报错） */
+      if (eff.source === "shared" && (r.status === 401 || r.status === 402 || r.status === 429) && attempt < eff.keys.length - 1) {
+        return doChat(messages, opts, attempt + 1);
+      }
       if (r.status === 401) throw new Error(eff.source === "shared"
-        ? "共享体验 Key 已失效，请联系工作台维护者更换，或填入你自己的 DeepSeek Key"
+        ? "共享体验 Key 均已失效，请联系工作台维护者更换，或填入你自己的 DeepSeek Key"
         : "Key 无效或已过期（401），请检查是否复制完整");
-      if (r.status === 402) throw new Error("DeepSeek 账户余额不足（402），请到 platform.deepseek.com 充值");
+      if (r.status === 402) throw new Error(eff.source === "shared"
+        ? "共享体验额度已用完，请联系维护者补充，或填入你自己的 DeepSeek Key"
+        : "DeepSeek 账户余额不足（402），请到 platform.deepseek.com 充值");
       if (r.status === 429) throw new Error("调用太频繁（429）" + (eff.source === "shared" ? "，共享体验额度有限请稍后再试，或填入自己的 Key 独享" : "，请稍后再试"));
       if (!r.ok) {
         return r.text().then(function (t) {
