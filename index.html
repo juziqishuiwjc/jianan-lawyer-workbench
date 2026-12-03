@@ -21,6 +21,7 @@
     <a href="#nav" data-tab="nav">🧭 常用网站</a>
     <a href="#contacts" data-tab="contacts">📒 便携通讯录</a>
     <a href="#schedule" data-tab="schedule">📅 开庭时间表</a>
+    <a href="#delegate" data-tab="delegate">📄 委托手续</a>
   </nav>
 </header>
 
@@ -89,7 +90,22 @@
     <p id="schedule-empty" class="empty hidden">还没有开庭记录。点右上角「＋ 添加开庭」录入第一条。</p>
   </section>
 
+  <!-- ============ Tab 4：委托手续生成 ============ -->
+  <section id="tab-delegate" class="tab-panel hidden">
+    <div id="delegate-main"></div>
+  </section>
+
 </main>
+
+<!-- 委托手续生成结果弹窗 -->
+<dialog id="dlg-delegate" class="dlg">
+  <h3 id="dlg-title">生成结果</h3>
+  <div class="dlg-body">
+    <div class="dlg-files" id="dlg-files"></div>
+    <p class="dlg-tip" id="dlg-tip"></p>
+  </div>
+  <div class="dlg-btns" id="dlg-btns"></div>
+</dialog>
 
 <footer class="site-footer">
   <p>吉安律师工作台 · 开源项目 · 数据仅存本地浏览器，不上传任何服务器</p>
@@ -101,5 +117,6 @@
 <script src="data/contacts-public.js"></script>
 <script src="data/contacts-private.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/delegate.js"></script>
 </body>
 </html>

@@ -28,7 +28,7 @@
   /* ============================================================
    * Tab 路由（hash 方式，刷新 / 分享链接均保持）
    * ============================================================ */
-  var TABS = ["nav", "contacts", "schedule"];
+  var TABS = ["nav", "contacts", "schedule", "delegate"];
 
   function switchTab(tab) {
     if (TABS.indexOf(tab) < 0) tab = "nav";
@@ -39,6 +39,10 @@
     });
     if (location.hash !== "#" + tab) {
       history.replaceState(null, "", "#" + tab);
+    }
+    // 委托手续模块按需初始化（vendor/模板数据懒加载）
+    if (tab === "delegate" && window.JantaiDelegate) {
+      window.JantaiDelegate.onShow();
     }
   }
 
@@ -185,7 +189,7 @@
     if (!contactQuery) return true;
     var q = contactQuery.toLowerCase();
     var hay = [c.name, c.title, c.area, c.addr, c.phone, c.mobile, c.court,
-               c.dept, c.firm, c.field, c.note, TYPE_NAMES[c.type]].join(" ").toLowerCase();
+               c.dept, c.firm, c.field, c.note, c.asOf, TYPE_NAMES[c.type]].join(" ").toLowerCase();
     return hay.indexOf(q) > -1;
   }
 
@@ -240,6 +244,10 @@
       // 区域
       if (c.area) {
         html += '<div class="cc-row">区域 <span>' + esc(c.area) + "</span></div>";
+      }
+      // 数据截止（来源批次时间，用于判断数据新鲜度）
+      if (c.asOf) {
+        html += '<div class="cc-row">📅 数据截止 <span>' + esc(c.asOf) + "</span></div>";
       }
       if (c.note) {
         html += '<div class="cc-note">' + esc(c.note) + "</div>";

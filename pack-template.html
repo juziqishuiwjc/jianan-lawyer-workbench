@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模板工坊 · 吉安律师工作台</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚖️</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .pk-wrap { max-width: 860px; margin: 0 auto; padding: 26px 20px 60px; }
+  .pk-head { background: linear-gradient(135deg, var(--blue-900), var(--blue-700)); color: #fff; margin: -26px -20px 20px; padding: 20px 22px 18px; border-bottom: 3px solid var(--gold); }
+  .pk-head h1 { font-size: 20px; }
+  .pk-head p { font-size: 12.5px; color: var(--gold-light); margin-top: 2px; }
+  .pk-steps { display: flex; gap: 8px; margin: 4px 0 18px; flex-wrap: wrap; }
+  .pk-steps span { font-size: 12px; background: var(--blue-100); color: var(--blue-800); border-radius: 999px; padding: 3px 12px; }
+  .pk-drop { border: 2px dashed var(--blue-700); background: #fff; border-radius: var(--radius); padding: 34px 20px; text-align: center; cursor: pointer; transition: all .15s; }
+  .pk-drop:hover { background: var(--blue-100); }
+  .pk-drop b { font-size: 16px; color: var(--blue-800); }
+  .pk-drop p { font-size: 12.5px; color: var(--ink-soft); margin-top: 4px; }
+  .pk-meta { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 16px; }
+  .pk-meta label { display: flex; flex-direction: column; font-size: 13px; color: var(--ink-soft); gap: 4px; }
+  .pk-meta input { padding: 9px 12px; font-size: 14px; border: 1.5px solid var(--line); border-radius: 8px; font-family: inherit; }
+  .pk-taghead { margin: 22px 0 8px; font-size: 15px; color: var(--blue-800); padding-left: 10px; border-left: 4px solid var(--gold); }
+  .tag-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .tag-table th { background: #f6f9fd; font-size: 12.5px; color: var(--ink-soft); padding: 8px 10px; text-align: left; }
+  .tag-table td { padding: 7px 10px; border-top: 1px solid #eef1f8; font-size: 13.5px; vertical-align: middle; }
+  .tag-table code { background: #f1f5f9; border-radius: 4px; padding: 1px 6px; font-size: 12px; color: #44536a; }
+  .tag-table input[type=text] { width: 100%; padding: 6px 9px; font-size: 13.5px; border: 1.5px solid var(--line); border-radius: 7px; font-family: inherit; }
+  .tag-table input[type=checkbox] { transform: scale(1.25); accent-color: var(--ok); }
+  .pk-actions { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
+  .pk-msg { font-size: 13px; color: var(--ink-soft); margin-top: 14px; }
+  .pk-msg.ok { color: var(--ok); }
+  .pk-msg.err { color: var(--danger); }
+  .pk-help { margin-top: 28px; font-size: 12.5px; color: var(--ink-soft); background: #f6f9fd; border: 1px dashed var(--line); border-radius: 8px; padding: 10px 14px; }
+  .pk-help b { color: #3b4a5e; }
+</style>
+</head>
+<body>
+
+<div class="pk-wrap">
+  <div class="pk-head">
+    <h1>🔧 模板工坊</h1>
+    <p>把你自己律所的 docx 模板打包进工作台 · 纯本机处理，模板不上传</p>
+  </div>
+
+  <div class="pk-steps">
+    <span>① 选择 docx 模板</span><span>② 核对占位符</span><span>③ 保存到本机 / 导出分享</span>
+  </div>
+
+  <div class="pk-drop" id="drop">
+    <b>点击选择 .docx 模板文件</b>
+    <p>模板须用 docxtemplater 语法写占位符（Word 里直接输入 {姓名} {电话} 即可）<br>
+    生成区保存 / 闭区间等高级语法见 docxtemplater 文档</p>
+    <input type="file" id="file" accept=".docx" hidden>
+  </div>
+
+  <div id="editor" class="hidden">
+    <div class="pk-meta">
+      <label>模板名称<input type="text" id="t-name" placeholder="如：某某律所民事委托合同"></label>
+      <label>输出文件名（可用 {占位符}）<input type="text" id="t-out" value="{out}.docx" placeholder="如 {委托人}_委托书.docx"></label>
+    </div>
+
+    <div class="pk-taghead" id="tag-count"></div>
+    <table class="tag-table">
+      <thead><tr><th style="width:180px">占位符</th><th>表单显示名（中文标签）</th><th style="width:56px">必填</th><th>下拉选项（逗号分隔，留空=文本框）</th></tr></thead>
+      <tbody id="tag-body"></tbody>
+    </table>
+
+    <div class="pk-actions">
+      <button class="btn btn-primary btn-lg" id="btn-save">💾 保存到本机（主页面立即可用）</button>
+      <button class="btn" id="btn-export">📤 导出 .js 数据文件（分享给同事 / 维护者入库）</button>
+      <button class="btn" id="btn-back">返回工作台</button>
+    </div>
+  </div>
+
+  <p class="pk-msg" id="msg"></p>
+
+  <div class="pk-help">
+    <b>怎么做出带占位符的模板？</b> 用 Word/WPS 打开你们律所的委托书模板，把要替换的位置改成
+    <code>{委托人}</code>、<code>{电话}</code> 这样的英文花括号占位符，保存 docx 后在本页打包。<br>
+    <b>保存到本机</b> = 存进浏览器 localStorage，只有你自己可见；<b>导出 .js</b> = 生成一个数据文件，
+    放到工作台 <code>data/templates/</code> 并在 index.html 末尾加一行
+    <code>&lt;script src="data/templates/xxx.js"&gt;&lt;/script&gt;</code>，全所共用。<br>
+    <b>提醒</b>：导出的 .js 若含律所敏感内容（公章、所函抬头本身就在 docx 里），请勿上传到公开仓库。
+  </div>
+</div>
+
+<script src="assets/vendor/pizzip.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var state = { name: "", bin: "", tags: [] };   // bin: base64
+
+  $("#drop").addEventListener("click", function () { $("#file").click(); });
+  $("#file").addEventListener("change", function () {
+    var f = this.files[0];
+    if (!f) return;
+    if (!/\.docx$/i.test(f.name)) { msg("请选择 .docx 文件", "err"); return; }
+    var reader = new FileReader();
+    // 同时读 dataURL（取 base64）与 arrayBuffer（解析占位符）
+    reader.onload = function () {
+      var b64 = String(reader.result).split(",")[1] || "";
+      parseTags(b64, f.name.replace(/\.docx$/i, ""));
+    };
+    reader.readAsDataURL(f);
+  });
+
+  function parseTags(b64, fileName) {
+    var bin = atob(b64), n = bin.length, u = new Uint8Array(n);
+    for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i);
+    var zip;
+    try { zip = new PizZip(u); }
+    catch (e) { msg("文件解析失败：这不是有效的 docx（zip）文件。", "err"); return; }
+
+    var found = {}, order = [];
+    Object.keys(zip.files).forEach(function (name) {
+      if (!/\.xml$/.test(name)) return;
+      var txt = "";
+      try { txt = zip.file(name).asText(); } catch (e) { return; }
+      // 提取 docx 文本节点里的 {tag}（含跨 run 拆分的形态：先把 XML 标签去掉再扫）
+      var plain = txt.replace(/<[^>]+>/g, "");
+      var re = /\{(?![#\/\^])([^{}#\/\^]{1,60}?)\}/g, m;
+      while ((m = re.exec(plain)) !== null) {
+        var tag = m[1].trim();
+        if (!tag) continue;
+        if (!/^[\w\u4e00-\u9fa5·]+$/.test(tag)) continue;   // 过滤畸形态
+        if (!found[tag]) { found[tag] = 1; order.push(tag); }
+      }
+    });
+
+    if (!order.length) {
+      msg("没有在模板里找到 {占位符}。请先用 Word 把要替换的内容改成英文花括号形式再打包。", "err");
+      return;
+    }
+
+    state.bin = b64;
+    state.tags = order.map(function (t) {
+      return { tag: t, label: prettify(t), req: /姓名|委托人|律所|电话/.test(t), opts: "" };
+    });
+    state.name = fileName;
+
+    $("#t-name").value = fileName;
+    $("#editor").classList.remove("hidden");
+    $("#tag-count").textContent = "共识别到 " + order.length + " 个占位符";
+    renderTags();
+    msg("已读取模板，请核对占位符并填写中文标签。", "ok");
+  }
+
+  function prettify(tag) { return tag.replace(/_/g, " ").trim(); }
+
+  function renderTags() {
+    var html = "";
+    state.tags.forEach(function (t, i) {
+      html += "<tr>"
+        + "<td><code>{" + esc(t.tag) + "}</code></td>"
+        + '<td><input type="text" data-i="' + i + '" data-f="label" value="' + esc(t.label) + '"></td>'
+        + '<td style="text-align:center"><input type="checkbox" data-i="' + i + '" data-f="req"' + (t.req ? " checked" : "") + "></td>"
+        + '<td><input type="text" data-i="' + i + '" data-f="opts" value="' + esc(t.opts) + '" placeholder="如: 一审,二审,再审"></td>'
+        + "</tr>";
+    });
+    $("#tag-body").innerHTML = html;
+    $$("#tag-body input").forEach(function (el) {
+      el.addEventListener("input", function () {
+        var t = state.tags[+el.dataset.i];
+        if (el.dataset.f === "req") t.req = el.checked;
+        else t[el.dataset.f] = el.value;
+      });
+      el.addEventListener("change", function () {
+        var t = state.tags[+el.dataset.i];
+        if (el.dataset.f === "req") t.req = el.checked;
+      });
+    });
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function msg(text, cls) {
+    var el = $("#msg");
+    el.textContent = text;
+    el.className = "pk-msg" + (cls ? " " + cls : "");
+  }
+  function $$(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+
+  function buildTpl() {
+    var name = $("#t-name").value.trim();
+    if (!name) { msg("请先填写模板名称。", "err"); return null; }
+    var tags = state.tags.map(function (t) {
+      return {
+        tag: t.tag, label: (t.label || "").trim() || t.tag, req: !!t.req,
+        opts: (t.opts || "").split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean)
+      };
+    });
+    return {
+      id: "tpl_" + Date.now() + "_" + Math.floor(Math.random() * 1e4),
+      name: name, outPattern: $("#t-out").value.trim() || "{out}.docx",
+      bin: state.bin, tags: tags
+    };
+  }
+
+  $("#btn-save").addEventListener("click", function () {
+    var t = buildTpl();
+    if (!t) return;
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem("jantai_custom_tpls_v1") || "[]") || []; } catch (e) {}
+    list.push(t);
+    try {
+      localStorage.setItem("jantai_custom_tpls_v1", JSON.stringify(list));
+      msg("✅ 已保存。打开工作台「📄 委托手续」页即可看到自定义模板「" + t.name + "」。", "ok");
+    } catch (e) {
+      msg("保存失败：浏览器存储空间不足（localStorage 上限约 5MB）。可用「导出 .js」方式代替。", "err");
+    }
+  });
+
+  $("#btn-export").addEventListener("click", function () {
+    var t = buildTpl();
+    if (!t) return;
+    var js = "/** 模板工坊导出：《" + t.name + "》 放入 data/templates/ 并在 index.html 引入即可全所共用 */\n"
+      + "(window.TPL_CUSTOM = window.TPL_CUSTOM || []).push(" + JSON.stringify(t, null, 1) + ");\n";
+    var blob = new Blob([js], { type: "text/javascript" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "tpl-" + String(t.name).replace(/[\\/:*?\"<>|]/g, "") + ".js";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    msg("✅ 已导出 " + a.download + "。把它放进工作台 data/templates/ 目录，并在 index.html 底部加一行 "
+      + "<script src=\"data/templates/" + a.download + "\"></scr" + "ipt> 即可。", "ok");
+  });
+
+  $("#btn-back").addEventListener("click", function () { location.href = "index.html#delegate"; });
+})();
+</script>
+</body>
+</html>

@@ -512,6 +512,100 @@ body {
 
 .footer-sub { font-size: 11.5px; margin-top: 3px; color: #b0b7c3; }
 
+/* ---------------- 委托手续生成（M2） ---------------- */
+.dg-form-card { margin-bottom: 16px; }
+
+.dg-form-card h3 {
+  font-size: 15.5px;
+  color: var(--blue-800);
+  padding: 12px 16px;
+  background: #f6f9fd;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dg-form-card h3 .hint { font-size: 12px; color: var(--ink-soft); font-weight: 400; }
+.dg-form-card h3 .gset { margin-left: auto; font-size: 12px; color: var(--blue-700); cursor: pointer; border: 1px solid var(--blue-700); border-radius: 6px; padding: 2px 10px; user-select: none; }
+.dg-form-card h3 .gset2 { margin-left: auto; font-size: 12px; color: var(--ink-soft); cursor: pointer; border: 1px solid var(--line); border-radius: 6px; padding: 2px 10px; user-select: none; }
+
+.dg-form-card .fields { padding: 6px 16px 14px; }
+
+.frow { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #edf1f7; }
+.frow:last-child { border-bottom: 0; }
+.frow.off .fl, .frow.off input, .frow.off select { opacity: .38; }
+.fl { width: 130px; min-width: 130px; font-size: 14px; color: #3b4a5e; }
+.fl .req { color: #d64545; margin-left: 2px; }
+.frow input[type=text], .frow select {
+  flex: 1; font-size: 14px; padding: 7px 10px; border: 1.5px solid var(--line);
+  border-radius: 8px; font-family: inherit; background: #fff; min-width: 0;
+}
+.frow input:focus, .frow select:focus { outline: none; border-color: var(--blue-700); box-shadow: 0 0 0 2px rgba(35, 74, 128, .12); }
+.frow input:disabled, .frow select:disabled { background: #f4f6fa; }
+.auto-flag { font-size: 11px; color: var(--ok); border: 1px solid #bfe6cf; background: #effaf3; border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+
+/* 开关 */
+.sw { position: relative; width: 36px; height: 20px; flex-shrink: 0; }
+.sw input { opacity: 0; width: 0; height: 0; position: absolute; }
+.sw i { position: absolute; inset: 0; background: #c6cfdd; border-radius: 20px; transition: .18s; cursor: pointer; }
+.sw i:before { content: ""; position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #fff; top: 3px; left: 3px; transition: .18s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.sw input:checked + i { background: var(--ok); }
+.sw input:checked + i:before { transform: translateX(16px); }
+.sw.locked i { background: #9db6d8; }
+
+/* 历史条目 */
+.hist-item { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px dashed #edf1f7; font-size: 13px; }
+.hist-item:last-child { border-bottom: 0; }
+.hist-item .tag { font-size: 11px; border-radius: 4px; padding: 1px 7px; white-space: nowrap; }
+.hist-item .tag.civil { color: var(--blue-800); background: #eaf1fb; }
+.hist-item .tag.crim { color: #b45309; background: #fdf3e3; }
+.hist-item .txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3b4a5e; }
+.hist-item .op { font-size: 12px; color: var(--blue-700); cursor: pointer; white-space: nowrap; }
+.hist-item .op.del { color: #c0c9d6; }
+.hist-empty { font-size: 13px; color: var(--ink-soft); padding: 10px 4px; }
+.privacy-line { font-size: 12px; color: var(--ink-soft); background: #f6f9fd; border: 1px dashed var(--line); border-radius: 8px; padding: 8px 12px; margin: 10px 16px 14px; }
+
+/* 底部操作条 */
+.dg-footer {
+  position: sticky; bottom: 0;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 -3px 12px rgba(20, 40, 80, .08);
+  padding: 12px 16px; z-index: 5;
+}
+.dg-footer .doc-chk { font-size: 14px; color: #3b4a5e; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.dg-footer .status { font-size: 13px; color: var(--ink-soft); flex: 1; min-width: 150px; }
+.dg-footer .status.ok { color: var(--ok); }
+.dg-footer .status.err { color: var(--danger); }
+.btn-lg { padding: 12px 32px; font-size: 16px; }
+
+/* 自定义模板 */
+.dg-customs { margin-bottom: 16px; }
+.dg-customs h3 { font-size: 15.5px; color: var(--blue-800); padding: 12px 16px; background: #f6f9fd; border-bottom: 1px solid var(--line); }
+.dg-cust-list { padding: 8px 16px 12px; }
+.dg-cust { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed #edf1f7; }
+.dg-cust:last-child { border-bottom: 0; }
+.dg-cust.on .name { color: var(--blue-800); font-weight: 700; }
+.dg-cust .name { font-size: 14.5px; }
+.dg-cust .meta { font-size: 12px; color: var(--ink-soft); flex: 1; }
+.dg-cust .btn { padding: 5px 12px; font-size: 12.5px; }
+
+/* 结果弹窗 */
+dialog.dlg {
+  border: none; border-radius: 14px; padding: 0;
+  width: min(620px, 92vw); max-height: 80vh;
+  box-shadow: 0 18px 60px rgba(15, 25, 45, .35);
+}
+dialog.dlg::backdrop { background: rgba(15, 25, 45, .45); }
+dialog.dlg h3 { padding: 16px 20px; font-size: 17px; border-bottom: 1px solid var(--line); color: var(--blue-800); }
+.dlg-body { padding: 14px 20px; overflow: auto; }
+.dlg-files div { padding: 6px 0; color: var(--blue-800); display: flex; align-items: center; gap: 10px; border-bottom: 1px dashed #eef1f8; }
+.dlg-files .dl { margin-left: auto; font-size: 12px; color: var(--blue-700); border: 1px solid var(--blue-700); border-radius: 6px; padding: 2px 10px; cursor: pointer; white-space: nowrap; }
+.dlg-tip { margin-top: 10px; font-size: 13px; color: var(--ink-soft); }
+.dlg-btns { padding: 12px 20px; border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
 /* ---------------- 响应式 ---------------- */
 @media (max-width: 640px) {
   .header-inner { padding: 14px 16px 6px; }
@@ -525,4 +619,10 @@ body {
   .toolbar { flex-direction: column; }
   .toolbar .btn { width: 100%; }
   .hearing-card { gap: 10px; }
+  /* 委托手续表单适配 */
+  .fl { width: 100px; min-width: 100px; }
+  .frow { flex-wrap: wrap; }
+  .frow input[type=text], .frow select { flex-basis: 100%; }
+  .dg-footer { flex-direction: column; align-items: stretch; }
+  .dg-footer .status { flex: none; }
 }
