@@ -27,6 +27,9 @@
     var st = document.createElement("style");
     st.id = "sftb-style";
     st.textContent = [
+      ".sftb-pagehead { margin:0 0 14px; }",
+      ".sftb-pagehead h2 { margin:0 0 5px; font-size:19px; color:#0f172a; letter-spacing:.2px; }",
+      ".sftb-pagehead p { margin:0; font-size:13px; color:#64748b; }",
       ".sftb-meta { background:#fff; border:1px solid var(--line,#e5e9f2); border-radius:12px; padding:14px 16px; margin-bottom:14px; font-size:13.5px; line-height:1.75; }",
       ".sftb-meta b { color:var(--accent,#1d4ed8); }",
       ".sftb-meta .dim { color:#6b7280; font-size:12.5px; }",
@@ -94,11 +97,15 @@
     var root = $("#sftb-main");
     if (!root) return;
     root.innerHTML =
+      '<div class="sftb-pagehead">' +
+      '  <h2>📑 起诉状答辩状示范文本</h2>' +
+      '  <p>最高人民法院 · 司法部 · 中华全国律师协会联合发布 · ' + data.meta.totalCases + ' 类案由 ' + data.meta.totalFiles + ' 份官方 Word 文本 · 点击「⬇ 下载」直接获取</p>' +
+      '</div>' +
       '<div class="sftb-meta">' +
       '  <b>📐 法〔2025〕82 号</b>：最高人民法院、司法部、中华全国律师协会《部分案件起诉状答辩状示范文本》，' +
       '  覆盖刑事（自诉）、民事、商事、知识产权、海事、行政、环境资源、国家赔偿、执行九大领域 <b>' + data.meta.totalCases + ' 类案由</b>，' +
       '  自 <b>2025-07-14</b> 起在全国法院全面推广使用。' +
-      '  <div class="dim">本地内置 ' + data.meta.totalFiles + ' 份官方 docx（含起诉状 / 答辩状 / 申请书及对应实例），点击即下载，离线可用。' +
+      '  <div class="dim">本地内置 ' + data.meta.totalFiles + ' 份官方 docx（含起诉状 / 答辩状 / 申请书及对应实例），点击「⬇ 下载」即获取 Word 文件，离线可用。' +
       '  使用原则：「积极引导、尊重选择」——法院不得以强制应用示范文本为由拒收依法应受理的案件。</div>' +
       '</div>' +
       '<div class="sftb-toolbar">' +
@@ -146,7 +153,7 @@
         c.files.forEach(function (f) {
           var cls = "sftb-file" + (f.name.indexOf("实例") >= 0 ? " inst" : "");
           html += '<a class="' + cls + '" href="' + fileHref(g.id, c.name, f.file) +
-            '" download="' + esc(f.file) + '">' + kindIcon(f.name) + " " + esc(f.name) + "</a>";
+            '" download="' + esc(f.file) + '">' + kindIcon(f.name) + " " + esc(f.name) + " · ⬇ 下载</a>";
         });
         html += "</div></div>";
       });
