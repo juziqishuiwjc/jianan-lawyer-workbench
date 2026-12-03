@@ -36,7 +36,7 @@
     delegate:  { title: "委托手续", desc: "律所官方模板：四类型一键生成 + 会见介绍信 + 立案登记表" },
     sftb:      { title: "示范文本", desc: "最高法 67 类起诉状答辩状示范文本（法〔2025〕82 号），点击即下载" },
     tools:     { title: "律师工具", desc: "刑事 · 民商事 · 行政 · 非诉 · AI 助手，产出一键导出 Word" },
-    xingshi:   { title: "刑事资料库", desc: "146 份法规全文检索 + 首次会见提纲生成" }
+    xingshi:   { title: "刑事会见", desc: "首次会见提纲（37 天节点 + AI 定制）+ 看守所会见须知；法条检索用 LawRefBook" }
   };
 
   function switchTab(tab) {

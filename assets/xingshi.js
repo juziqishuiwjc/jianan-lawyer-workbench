@@ -1,11 +1,13 @@
 /**
  * ============================================================
- * 吉安律师工作台 · 模块五：刑事资料库 + 首次会见提纲（M3）
- * - 📚 资料库：154 份法规/司法解释（官方文件，懒加载分类），
- *   吉安本地判例经 cat-19.js 本地合并（不入公开仓库）。
- * - 🕯️ 会见提纲：罪名定制核实清单 + 37 天程序节点计算 +
- *   副本下载 / 打印。条文摘自库内《刑事诉讼法（2018修正）》核对版。
- * - 提纲是通用工作底稿，不构成法律意见；个案适用以现行法与办案机关为准。
+ * 吉安律师工作台 · 刑事会见模块（原 M3 保留部分）
+ * 2026-12-04 起法规全文库（146 份分类浏览/检索）已移除——
+ * 法条检索请用「常用网站 → 法律检索 → LawRefBook 法律快查」。
+ * 保留：
+ *   - 🕯️ 首次会见提纲：罪名定制核实清单 + 37 天程序节点计算 +
+ *     Word / .md 导出 / 打印 / AI 定制。条文摘自《刑事诉讼法（2018修正）》核对版。
+ *   - 📋 看守所会见须知。
+ * 提纲是通用工作底稿，不构成法律意见；个案适用以现行法与办案机关为准。
  * ============================================================ */
 (function () {
   "use strict";
@@ -27,9 +29,7 @@
     if (LOADING) return;
     LOADING = true;
     var scripts = [
-      "data/xingshi/xingshi-index.js",
-      "data/xingshi/xingshi-meet.js",
-      "data/xingshi/cat-19.js"        // 本地判例（公开版 404 静默跳过）
+      "data/xingshi/xingshi-meet.js"
     ];
     var i = 0;
     (function next() {
@@ -41,54 +41,13 @@
       var s = document.createElement("script");
       s.src = scripts[i++];
       s.onload = next;
-      s.onerror = next;   // cat-19 不存在属正常（公开版）
+      s.onerror = next;
       document.head.appendChild(s);
     })();
   }
 
-  /* 分类内容懒加载（带缓存） */
-  var CAT_LOADED = {};
-  function ensureCat(catId, cb) {
-    if (CAT_LOADED[catId] || catId === "19") return cb();
-    var s = document.createElement("script");
-    s.src = "data/xingshi/cat-" + catId + ".js";
-    s.onload = function () { CAT_LOADED[catId] = true; cb(); };
-    s.onerror = function () { cb(); };
-    document.head.appendChild(s);
-  }
-  function ensureAllCats(cb) {
-    var cats = allCats();
-    var pending = cats.filter(function (c) { return !CAT_LOADED[c.id] && c.id !== "19"; });
-    if (!pending.length) return cb();
-    var done = 0;
-    pending.forEach(function (c) {
-      ensureCat(c.id, function () {
-        done++;
-        setProgress("加载分类 " + done + "/" + pending.length);
-        if (done === pending.length) { setProgress(""); cb(); }
-      });
-    });
-  }
-
-  /* ================= 数据访问 ================= */
-  function allCats() {
-    var list = (window.XS_INDEX || []).slice();
-    if (window.XS_LOCAL_JUDGMENTS) {
-      list.push(window.XS_LOCAL_JUDGMENTS);
-    }
-    return list;
-  }
-  function findCat(id) {
-    return allCats().filter(function (c) { return c.id === id; })[0];
-  }
-
   /* ================= 状态与渲染 ================= */
-  var MODE = "lib";           // lib | meet | notice
-  var curCat = "02";          // 默认打开立案追诉标准（最常用）
-  var viewing = null;         // 当前查看的文件标题
-  var query = "";
-  var fullTextMode = false;
-  var fullLoadAll = false;    // 是否已为全文检索加载全部分类
+  var MODE = "meet";          // meet | notice
 
   function render() {
     var main = $("#xingshi-main");
@@ -96,90 +55,15 @@
 
     // 模式切换
     html += '<div class="chips" style="margin-bottom:14px">'
-      + '<button class="chip' + (MODE === "lib" ? " active" : "") + '" data-mode="lib">📚 资料库</button>'
       + '<button class="chip' + (MODE === "meet" ? " active" : "") + '" data-mode="meet">🕯️ 首次会见提纲</button>'
       + '<button class="chip' + (MODE === "notice" ? " active" : "") + '" data-mode="notice">📋 会见须知</button>'
       + "</div>";
 
-    if (MODE === "lib") html += renderLib();
     if (MODE === "meet") html += renderMeet();
     if (MODE === "notice") html += renderNotice();
 
     main.innerHTML = html;
     bind();
-  }
-
-  function renderLib() {
-    var cats = allCats();
-    var html = '<div class="xs-layout">';
-
-    // 左栏：分类
-    html += '<div class="xs-cats card"><h3>📂 分类</h3><div class="xs-cat-list">';
-    cats.forEach(function (c) {
-      var local = c.id === "19" ? ' <span class="xs-local">本地</span>' : "";
-      html += '<div class="xs-cat' + (curCat === c.id ? " on" : "") + '" data-cat="' + c.id + '">'
-        + "<span>" + esc(c.name) + local + "</span><b>" + c.count + "</b></div>";
-    });
-    html += "</div></div>";
-
-    // 右栏
-    var cat = findCat(curCat);
-    if (viewing) {
-      var content = (window.XS_CONTENT || {})[viewing] || "";
-      html += '<div class="xs-view card"><h3>📄 ' + esc(viewing)
-        + '<button class="btn btn-sm" data-back style="margin-left:8px">← 返回列表</button></h3>'
-        + '<div class="xs-article">' + mdToHtml(content) + "</div></div>";
-    } else {
-      html += '<div class="xs-files card"><h3>📄 ' + esc(cat ? cat.name : "文件")
-        + ' <span class="hint">' + (cat ? cat.files.length + " 份" : "") + "</span></h3>";
-      html += '<div class="toolbar" style="padding:10px 16px 0">'
-        + '<input type="search" id="xs-search" class="search-input" placeholder="🔍 搜索标题…（勾选下方可全文检索）" value="' + esc(query) + '">'
-        + "</div>"
-        + '<div class="xs-ft-mode"><label><input type="checkbox" id="xs-full"' + (fullTextMode ? " checked" : "") + '> 全文检索（需加载全库）</label></div>'
-        + '<div class="xs-file-list">';
-      var files = (cat ? cat.files : []).slice();
-      if (query) {
-        var q = query.toLowerCase();
-        if (fullTextMode) {
-          var hits = [];
-          cats.forEach(function (c) {
-            (c.files || []).forEach(function (f) {
-              var txt = (window.XS_CONTENT || {})[f.t] || "";
-              if (txt && txt.toLowerCase().indexOf(q) > -1) {
-                var idx = txt.toLowerCase().indexOf(q);
-                var snip = txt.substr(Math.max(0, idx - 30), 90).replace(/\n/g, " ");
-                hits.push({ cat: c, f: f, snip: snip });
-              }
-            });
-          });
-          html = html.replace('<div class="xs-file-list">', '<div class="xs-file-list">'); // 保位
-          html += '<div class="xs-hintline">全文检索「' + esc(query) + "」：" + hits.length + " 处命中</div>";
-          hits.slice(0, 60).forEach(function (h) {
-            html += '<div class="xs-file" data-cat="' + h.cat.id + '" data-open="' + esc(h.f.t) + '">'
-              + "<b>" + esc(h.f.t) + "</b>"
-              + '<span class="xs-cat-tag">' + esc(h.cat.name) + "</span>"
-              + '<span class="xs-snip">…' + esc(h.snip) + "…</span></div>";
-          });
-          if (hits.length > 60) html += '<div class="xs-hintline">仅显示前 60 处，请细化关键词</div>';
-          html += "</div>";
-          // 快速返回
-          return htmlWrapper(html);
-        } else {
-          files = files.filter(function (f) { return f.t.toLowerCase().indexOf(q) > -1; });
-        }
-      }
-      files.forEach(function (f) {
-        html += '<div class="xs-file" data-open="' + esc(f.t) + '"><b>' + esc(f.t) + "</b>"
-          + (f.stub ? '<span class="xs-stub">📋 题录</span>' : "")
-          + "<span class='xs-kb'>" + f.kb + " KB</span></div>";
-      });
-      if (!files.length) html += '<div class="xs-hintline">没有匹配的文件</div>';
-      html += "</div>";
-    }
-    html += "</div>";
-
-    function htmlWrapper(inner) { return inner; }
-    return html;
   }
 
   function renderMeet() {
@@ -230,47 +114,6 @@
     $$("[data-mode]", main).forEach(function (b) {
       b.addEventListener("click", function () { MODE = b.dataset.mode; render(); });
     });
-    $$("[data-cat]", main).forEach(function (el) {
-      el.addEventListener("click", function () {
-        curCat = el.dataset.cat; viewing = null; render();
-        var need = findCat(curCat);
-        if (need && curCat !== "19") ensureCat(curCat, function () { });
-      });
-    });
-    $$("[data-open]", main).forEach(function (el) {
-      el.addEventListener("click", function () {
-        viewing = el.dataset.open;
-        if (el.dataset.cat) curCat = el.dataset.cat;
-        var c = findCat(curCat);
-        var fin = (c.files || []).filter(function (f) { return f.t === viewing; })[0];
-        var go = function () { render(); window.scrollTo(0, 0); };
-        if (curCat === "19" || CAT_LOADED[curCat]) return go();
-        ensureCat(curCat, go);
-      });
-    });
-    $$("[data-back]", main).forEach(function (el) {
-      el.addEventListener("click", function () { viewing = null; render(); });
-    });
-    var search = $("#xs-search", main);
-    if (search) {
-      search.addEventListener("input", function () {
-        query = search.value.trim();
-        fullTextMode = $("#xs-full").checked;
-        if (fullTextMode && query) {
-          ensureAllCats(function () { render(); });
-        } else {
-          render();
-        }
-      });
-    }
-    var full = $("#xs-full", main);
-    if (full) {
-      full.addEventListener("change", function () {
-        fullTextMode = full.checked;
-        if (fullTextMode && query) ensureAllCats(function () { render(); });
-        else render();
-      });
-    }
 
     var gen = $("#m-gen", main);
     if (gen) gen.addEventListener("click", generateMeet);
@@ -315,11 +158,6 @@
     });
   }
 
-  function setProgress(msg) {
-    var el = $("#xs-meet-status");
-    if (!el) return;
-    if (msg) { el.textContent = msg; }
-  }
   function sanitize(s) { return String(s || "").replace(/[\\/:*?"<>|]/g, "").trim(); }
 
   /* ================= 会见提纲生成 ================= */
@@ -352,37 +190,6 @@
       d3 = addDays(base, 3); d7 = addDays(base, 7);
       d30 = addDays(base, 30); d37 = addDays(base, 37);
       d61 = addDays(base, 37 + 60); // 37天后+2个月（逮捕后侦查羁押粗算）
-    }
-
-    // 罪名关联库内文件
-    var lawFiles = [];
-    if (chargeInfo) {
-      var cat = findCat(chargeInfo.cat);
-      if (cat) lawFiles = (cat.files || []).filter(function (f) { return !f.stub; });
-    }
-    // 罪名拆词（“掩饰、隐瞒犯罪所得罪”→[“掩饰”,“隐瞒犯罪所得”]），任一命中即收录
-    var kws = charge.replace(/罪$/, "").split(/[、,，]/)
-      .map(function (k) { return k.trim(); })
-      .filter(function (k) { return k.length >= 2; });
-    allCats().forEach(function (c) {
-      if (c.id === "19") return;   // 本地判例单独成节
-      (c.files || []).forEach(function (f) {
-        if (f.stub || lawFiles.indexOf(f) > -1) return;
-        for (var i = 0; i < kws.length; i++) {
-          if (f.t.indexOf(kws[i]) > -1) { lawFiles.push(f); break; }
-        }
-      });
-    });
-
-    // 吉安本地判例：按罪名关键词匹配标题
-    var localHits = [];
-    var LJ = window.XS_LOCAL_JUDGMENTS;
-    if (LJ && kws.length) {
-      (LJ.files || []).forEach(function (f) {
-        for (var i = 0; i < kws.length; i++) {
-          if (f.t.indexOf(kws[i]) > -1) { localHits.push(f); break; }
-        }
-      });
     }
 
     var lines = [];
@@ -474,26 +281,14 @@
     lines.push("");
     lines.push("### （二）吉安本地判例（同罪名类比参考）");
     lines.push("");
-    if (localHits.length) {
-      localHits.slice(0, 10).forEach(function (f) {
-        lines.push("- 《" + f.t + "》（" + f.kb + " KB，工作台「⚖️ 刑事资料库 → 吉安本地判例」可查全文）");
-      });
-      lines.push("");
-      lines.push("> 判例仅供类比参考：核对案发时间与裁判时点、情节档次、数额档位是否可比；**不构成对本案结果的承诺**。");
-    } else if (M.JIANGXI && M.JIANGXI.noCaseHint) {
+    if (M.JIANGXI && M.JIANGXI.noCaseHint) {
       lines.push("- " + M.JIANGXI.noCaseHint);
     }
     if (M.JIANGXI && M.JIANGXI.caseSearch) lines.push("- " + M.JIANGXI.caseSearch);
     lines.push("");
-    lines.push("### （三）全国性法规与司法解释（资料库现行文件）");
+    lines.push("### （三）全国性法规与司法解释检索指引");
     lines.push("");
-    if (lawFiles.length) {
-      lawFiles.slice(0, 12).forEach(function (f) {
-        lines.push("- 《" + f.t + "》（" + f.kb + " KB，工作台「⚖️ 刑事资料库」可查全文）");
-      });
-    } else {
-      lines.push("- 未在库内命中「" + charge + "」相关文件，请用资料库全文检索补充。");
-    }
+    lines.push("- 用 **LawRefBook 法律快查**（工作台 → 常用网站 → 法律检索）检索刑法条文、司法解释、立案追诉标准原文：可按「罪名 + 条文号」定位（如搜「盗窃罪 立案追诉标准」）。");
     lines.push("");
     lines.push("**引用纪律**：立案门槛用《立案追诉标准》，量刑用全国《量刑指导意见》+ 江西细则（试行→赣高法〔2022〕115号；〔二〕→赣高法〔2025〕20号），**两者不混用**；引用现行版并落到具体条、款、项。");
     lines.push("");
@@ -514,7 +309,7 @@
 
     $("#m-out").classList.remove("hidden");
     $("#m-preview").innerHTML = mdToHtml(lastOutline.md);
-    st.textContent = "✅ 提纲已生成：" + charge + "（含江西量刑细则" + (localHits.length ? "与本地判例" : "") + "，可下载/打印）";
+    st.textContent = "✅ 提纲已生成：" + charge + "（含江西量刑细则，可下载/打印）";
     st.style.color = "var(--ok)";
     updateAiBtn();
     /* 生成新底稿后，旧的 AI 结果已过时，收起 */

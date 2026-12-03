@@ -27,7 +27,7 @@
   }
 
   var LINES = [
-    { id: "criminal", icon: "🛡", name: "刑事律师工具", desc: "资料库 · 会见提纲 · 37 天速查 · 委托手续" },
+    { id: "criminal", icon: "🛡", name: "刑事律师工具", desc: "会见提纲 · 看守所导航 · 37 天速查 · 委托手续" },
     { id: "civil",    icon: "⚖️", name: "民商事律师工具", desc: "期限计算 · 诉讼费 · 证据清单" },
     { id: "admin",    icon: "🏛", name: "行政律师工具", desc: "复议诉讼期限 · 要点清单" },
     { id: "nonlit",   icon: "📝", name: "非诉律师工具", desc: "合同审查 · 法律意见书" },
@@ -39,8 +39,7 @@
 
   var TOOLS = {
     criminal: [
-      { id: "xslib", icon: "📚", name: "刑事资料库", desc: "146 份法规/司法解释全文检索 · 江西量刑细则 · 吉安本地判例（本地判例不入公开仓库）", link: "xingshi" },
-      { id: "meet", icon: "🕯️", name: "首次会见提纲", desc: "讲案情即出提纲：含江西量刑细则、吉安本地判例、37 天节点", link: "meet" },
+      { id: "meet", icon: "🕯️", name: "首次会见提纲", desc: "讲案情即出提纲：含江西量刑细则、37 天节点、AI 定制（法条检索用常用网站的 LawRefBook）", link: "meet", ai: true },
       { id: "nav", icon: "🧭", name: "看守所导航", desc: "吉安市及各县看守所一键高德导航（群定位坐标，直达不迷路）", tool: true },
       { id: "c37", icon: "⏱", name: "37 天黄金期速查", desc: "刑拘→批捕节点表 + 刑诉法 91/156 条原文", tool: true },
       { id: "notice", icon: "📋", name: "看守所会见须知", desc: "三证、48 小时安排、不被监听、禁止事项", link: "notice" },
@@ -119,9 +118,14 @@
       var openBtn = t.ext
         ? '<a class="btn btn-primary btn-open" href="' + esc(t.ext) + '" target="_blank" rel="noopener noreferrer" style="width:100%">打开 ↗</a>'
         : '<button class="btn btn-primary btn-open" data-tool="' + esc(t.id) + '" style="width:100%">打开</button>';
+      /* 🤖 AI 能力标注：含 AI 的功能在卡片名旁挂徽章，悬停看说明 */
+      var aiTag = t.ai
+        ? ' <span class="ai-tag" title="本功能含 AI 能力：需在「AI 助手 → AI 接入设置」配置你自己的 API Key（或使用全所共享体验通道），数据只存本机">🤖 AI</span>'
+        : "";
+      if (t.ai && window.JantaiAI) window.JantaiAI.ensureStyle();
       html += '<div class="card" style="padding:16px">'
         + '<div style="font-size:30px;line-height:1">' + t.icon + "</div>"
-        + '<h3 style="margin:10px 0 6px;font-size:16.5px">' + esc(t.name) + "</h3>"
+        + '<h3 style="margin:10px 0 6px;font-size:16.5px">' + esc(t.name) + aiTag + "</h3>"
         + '<p style="color:#666;font-size:13px;line-height:1.6;margin:0 0 12px">' + esc(t.desc) + "</p>"
         + openBtn
         + "</div>";
