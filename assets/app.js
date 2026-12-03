@@ -148,21 +148,27 @@
    * ============================================================ */
   var TYPE_NAMES = {
     court: "法院",
+    procuratorate: "检察院",
+    police: "公安",
     judge: "法官座机",
     detention: "看守所",
     prison: "监狱",
     lawyer: "律师",
     forensic: "司法鉴定",
-    notary: "公证处"
+    notary: "公证处",
+    arbitration: "仲裁委"
   };
   var TYPE_COLORS = {
     court: "var(--c-court)",
+    procuratorate: "#b91c1c",
+    police: "#1d4ed8",
     judge: "var(--c-judge)",
     detention: "var(--c-detention)",
     prison: "var(--c-prison)",
     lawyer: "var(--c-lawyer)",
     forensic: "var(--c-forensic)",
-    notary: "var(--c-notary)"
+    notary: "var(--c-notary)",
+    arbitration: "#0f766e"
   };
 
   var contactQuery = "";
@@ -178,8 +184,8 @@
     if (contactType !== "all" && c.type !== contactType) return false;
     if (!contactQuery) return true;
     var q = contactQuery.toLowerCase();
-    var hay = [c.name, c.area, c.addr, c.phone, c.mobile, c.court, c.firm,
-               c.field, c.note, TYPE_NAMES[c.type]].join(" ").toLowerCase();
+    var hay = [c.name, c.title, c.area, c.addr, c.phone, c.mobile, c.court,
+               c.dept, c.firm, c.field, c.note, TYPE_NAMES[c.type]].join(" ").toLowerCase();
     return hay.indexOf(q) > -1;
   }
 
@@ -200,11 +206,15 @@
       var color = TYPE_COLORS[c.type] || "var(--blue-700)";
       html += '<div class="contact-card" style="--type-color:' + color + '">' +
         '<span class="cc-type">' + esc(TYPE_NAMES[c.type] || "其他") + "</span>" +
-        '<div class="cc-name">' + esc(c.name) + "</div>";
+        '<div class="cc-name">' + esc((c.title ? c.title + " " : "") + c.name) + "</div>";
 
-      // 单位 / 所属（律师的律所、法官的法院）
-      if (c.court || c.firm) {
-        html += '<div class="cc-row"><b>' + esc(c.court || c.firm) + "</b></div>";
+      // 单位 / 所属（律师的律所、法官的法院·庭室）
+      var org = c.court || c.firm || "";
+      if (c.dept) {
+        org += (org ? " · " : "") + c.dept;
+      }
+      if (org) {
+        html += '<div class="cc-row"><b>' + esc(org) + "</b></div>";
       }
 
       // 座机
