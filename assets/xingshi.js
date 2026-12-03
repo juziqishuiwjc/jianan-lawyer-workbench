@@ -184,25 +184,17 @@
 
   function renderMeet() {
     var M = window.XS_MEET;
-    var det = ((window.CONTACTS_PUBLIC || []).concat(window.CONTACTS_PRIVATE || []))
-      .filter(function (c) { return c.type === "detention" && c.phone; });
-    var detOpts = det.map(function (d) { return '<option value="' + esc(d.name) + '">' + esc(d.name) + "</option>"; }).join("");
     var chargeOpts = M.CHARGES.map(function (c) { return '<option value="' + esc(c.name) + '">'; }).join("");
 
-    return '<div class="card dg-form-card"><h3>🕯️ 首次会见重点提纲生成</h3>'
+    return '<div class="card dg-form-card"><h3>🕯️ 首次会见提纲（把案情讲一讲即可）</h3>'
       + '<div class="form-grid" style="padding:12px 16px 4px">'
-      + '<label>嫌疑人 <em>*</em><input type="text" id="m-name" placeholder="姓名"></label>'
+      + '<label class="full">案情情况 <em>*</em>'
+      + '<textarea id="m-brief" rows="6" style="width:100%;padding:9px 12px;font-size:14px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit" placeholder="例：据其配偶转述，某某某 11 月 6 日被刑事拘留，涉嫌在手机店工作期间参与销售监管机收赃，家属称不知具体涉案金额……（当事人一律写某某某，不用真实姓名；来源与不确定处注明，会见时逐项核实）"></textarea></label>'
       + '<label>涉嫌罪名 <em>*</em><input type="text" id="m-charge" list="m-charges" placeholder="选择或输入"><datalist id="m-charges">' + chargeOpts + "</datalist></label>"
-      + '<label>刑拘日期 <em>*</em><input type="date" id="m-date"></label>'
-      + '<label>羁押地点 <select id="m-loc"><option value="">（未定/其他）</option>' + detOpts + "</select></label>"
-      + '<label>办案单位 <input type="text" id="m-org" placeholder="如：吉安市公安局吉州分局"></label>'
-      + '<label>委托人 <input type="text" id="m-clt" placeholder="如：其配偶"></label>'
-      + '<label>与嫌疑人关系 <input type="text" id="m-rel" placeholder="如：夫妻"></label>'
-      + '<label class="full">案情简介（家属/公开渠道了解到的，注明来源与不确定性）'
-      + '<textarea id="m-brief" rows="4" style="width:100%;padding:9px 12px;font-size:14px;border:1.5px solid var(--line);border-radius:8px;font-family:inherit" placeholder="例：据其配偶转述，嫌疑人 11 月 6 日被刑拘，涉嫌在某手机店工作期间参与销售监管机……（未经当事人核实）"></textarea></label>'
+      + '<label>刑拘日期（选填）<input type="date" id="m-date"></label>'
       + "</div>"
       + '<div class="dg-footer" style="position:static;margin:10px 16px 16px">'
-      + '<span class="status" id="xs-meet-status">填写后生成；刑拘日期用于计算 37 天程序节点</span>'
+      + '<span class="status" id="xs-meet-status">讲完案情、选好罪名即可生成；填了刑拘日期会自动计算 37 天程序节点</span>'
       + '<button class="btn btn-primary" id="m-gen">生成会见提纲</button>'
       + "</div>"
       + '<div id="m-out" class="hidden" style="padding:0 16px 18px">'
@@ -329,19 +321,25 @@
 
   function generateMeet() {
     var M = window.XS_MEET;
-    var name = $("#m-name").value.trim();
+    var name = "某某某";
     var charge = $("#m-charge").value.trim();
     var dateStr = $("#m-date").value;
     var st = $("#xs-meet-status");
-    if (!name || !charge) { st.textContent = "❌ 请至少填写嫌疑人姓名与涉嫌罪名"; return; }
-    if (!dateStr) { st.textContent = "❌ 请填写刑拘日期（37 天节点计算需要）"; return; }
+    st.style.color = "";
+    var brief = $("#m-brief").value.trim();
+    if (!brief && !charge) { st.textContent = "❌ 请至少讲一讲案情，或选择涉嫌罪名"; return; }
+    if (!charge) charge = "（罪名待核实）";
 
-    var base = new Date(dateStr + "T00:00:00");
+    var base = dateStr ? new Date(dateStr + "T00:00:00") : null;
     var chargeInfo = M.CHARGES.filter(function (c) { return c.name === charge; })[0];
 
-    // 37 天节点
-    var d3 = addDays(base, 3), d7 = addDays(base, 7), d30 = addDays(base, 30), d37 = addDays(base, 37);
-    var d61 = addDays(base, 37 + 60); // 37天后+2个月（逮捕后侦查羁押粗算）
+    // 37 天节点（未填刑拘日期则不算具体日期，只写规则）
+    var d3, d7, d30, d37, d61;
+    if (base) {
+      d3 = addDays(base, 3); d7 = addDays(base, 7);
+      d30 = addDays(base, 30); d37 = addDays(base, 37);
+      d61 = addDays(base, 37 + 60); // 37天后+2个月（逮捕后侦查羁押粗算）
+    }
 
     // 罪名关联库内文件
     var lawFiles = [];
@@ -349,12 +347,30 @@
       var cat = findCat(chargeInfo.cat);
       if (cat) lawFiles = (cat.files || []).filter(function (f) { return !f.stub; });
     }
-    var kw = charge.replace(/罪$/, "");
+    // 罪名拆词（“掩饰、隐瞒犯罪所得罪”→[“掩饰”,“隐瞒犯罪所得”]），任一命中即收录
+    var kws = charge.replace(/罪$/, "").split(/[、,，]/)
+      .map(function (k) { return k.trim(); })
+      .filter(function (k) { return k.length >= 2; });
     allCats().forEach(function (c) {
+      if (c.id === "19") return;   // 本地判例单独成节
       (c.files || []).forEach(function (f) {
-        if (f.t.indexOf(kw) > -1 && !f.stub && lawFiles.indexOf(f) < 0) lawFiles.push(f);
+        if (f.stub || lawFiles.indexOf(f) > -1) return;
+        for (var i = 0; i < kws.length; i++) {
+          if (f.t.indexOf(kws[i]) > -1) { lawFiles.push(f); break; }
+        }
       });
     });
+
+    // 吉安本地判例：按罪名关键词匹配标题
+    var localHits = [];
+    var LJ = window.XS_LOCAL_JUDGMENTS;
+    if (LJ && kws.length) {
+      (LJ.files || []).forEach(function (f) {
+        for (var i = 0; i < kws.length; i++) {
+          if (f.t.indexOf(kws[i]) > -1) { localHits.push(f); break; }
+        }
+      });
+    }
 
     var lines = [];
     lines.push("# 首次会见重点提纲");
@@ -362,43 +378,45 @@
     lines.push("> 生成时间：" + new Date().toLocaleString("zh-CN"));
     lines.push("> 说明：本提纲为通用工作底稿，不构成法律意见；条文引自《中华人民共和国刑事诉讼法（2018 修正）》，个案适用以现行法律与办案机关为准。");
     lines.push("");
-    lines.push("## 一、案件基本信息");
+    lines.push("## 一、案情情况（来源待核）");
+    lines.push("");
+    if (brief) {
+      lines.push(brief);
+      lines.push("");
+      lines.push("> ⚠️ 以上案情来自家属/公开渠道转述，**未经当事人本人核实**，会见时逐项向当事人确认。");
+      lines.push("");
+    } else {
+      lines.push("（暂未录入案情——会见时先按下方“通用核实清单”逐项发问补全。）");
+      lines.push("");
+    }
+    lines.push("### 基本信息");
     lines.push("");
     lines.push("| 项目 | 内容 |");
     lines.push("|---|---|");
     lines.push("| 嫌疑人 | " + name + " |");
     lines.push("| 涉嫌罪名 | " + charge + " |");
-    lines.push("| 刑拘日期 | " + fmtDate(base) + " |");
-    var loc = $("#m-loc").value;
-    if (loc) lines.push("| 羁押地点 | " + loc + " |");
-    var org = $("#m-org").value.trim();
-    if (org) lines.push("| 办案单位 | " + org + " |");
-    var clt = $("#m-clt").value.trim(), rel = $("#m-rel").value.trim();
-    if (clt) lines.push("| 委托人 | " + clt + (rel ? "（" + rel + "）" : "") + " |");
+    if (base) lines.push("| 刑拘日期 | " + fmtDate(base) + " |");
+    else lines.push("| 刑拘日期 | 待确认（确认后按 37 天规则倒推各节点） |");
     lines.push("");
-    var brief = $("#m-brief").value.trim();
-    if (brief) {
-      lines.push("### 案情简介（来源待核）");
-      lines.push("");
-      lines.push(brief);
-      lines.push("");
-      lines.push("> ⚠️ 以上案情来自家属/公开渠道转述，**未经当事人本人核实**，会见时逐项向当事人确认。");
-      lines.push("");
-    }
 
     lines.push("## 二、程序节点（自刑拘日起算）");
     lines.push("");
-    lines.push("- **刑拘日**：" + fmtDate(base));
-    lines.push("- **提请批捕窗口**：一般 3 日以内（" + fmtDate(d3) + " 前）；特殊可延 1～4 日（至 " + fmtDate(d7) + "）；流窜/多次/结伙作案至 30 日（" + fmtDate(d30) + "）");
-    lines.push("- **检察院审查批捕**：接到提捕书后 7 日以内 → **37 天临界点：" + fmtDate(d37) + "**");
-    lines.push("- 不批捕：立即释放或变更为取保候审/监视居住");
-    lines.push("- 逮捕后侦查羁押：2 个月（约 " + fmtDate(d61) + " 届满），可经上一级检察院批准延 1 个月");
+    if (base) {
+      lines.push("- **刑拘日**：" + fmtDate(base));
+      lines.push("- **提请批捕窗口**：一般 3 日以内（" + fmtDate(d3) + " 前）；特殊可延 1～4 日（至 " + fmtDate(d7) + "）；流窜/多次/结伙作案至 30 日（" + fmtDate(d30) + "）");
+      lines.push("- **检察院审查批捕**：接到提捕书后 7 日以内 → **37 天临界点：" + fmtDate(d37) + "**");
+      lines.push("- 不批捕：立即释放或变更为取保候审/监视居住");
+      lines.push("- 逮捕后侦查羁押：2 个月（约 " + fmtDate(d61) + " 届满），可经上一级检察院批准延 1 个月");
+    } else {
+      lines.push("- **规则（刑拘日期确认后逐项倒推）**：拘留后 3 日内提请批捕，特殊可延 1～4 日，流窜/多次/结伙作案至 30 日；检察院接提捕书后 7 日内决定 → **第 37 天为不批捕黄金救援临界点**");
+      lines.push("- 不批捕：立即释放或变更为取保候审/监视居住；逮捕后侦查羁押 2 个月，可经上一级检察院批准延 1 个月");
+    }
     lines.push("");
     lines.push("> 依据《刑事诉讼法》第 91 条：" + M.LAW["91"]);
     lines.push(">");
     lines.push("> 依据《刑事诉讼法》第 156 条：" + M.LAW["156"]);
     lines.push("");
-    lines.push("**【黄金期行动】**：在 " + fmtDate(d30).split("（")[0] + " 前将《不予批准逮捕法律意见书》与《取保候审申请书》送达办案机关与检察院。");
+    lines.push("**【黄金期行动】**：" + (base ? ("在 " + fmtDate(d30).split("（")[0] + " 前") : "刑拘后 30 日内（最迟）") + "将《不予批准逮捕法律意见书》与《取保候审申请书》送达办案机关与检察院。");
     lines.push("");
 
     lines.push("## 三、会见安排");
@@ -431,7 +449,30 @@
       lines.push("");
     }
 
-    lines.push("## 六、涉嫌罪名法律依据（资料库现行文件）");
+    lines.push("## 六、江西省适用文件 + 罪名法律依据");
+    lines.push("");
+    lines.push("### （一）江西省量刑细则（量刑必引）");
+    lines.push("");
+    (M.JIANGXI ? M.JIANGXI.measures : []).forEach(function (m) { lines.push("- " + m); });
+    if (M.JIANGXI && M.JIANGXI.note) {
+      lines.push("");
+      lines.push("> " + M.JIANGXI.note);
+    }
+    lines.push("");
+    lines.push("### （二）吉安本地判例（同罪名类比参考）");
+    lines.push("");
+    if (localHits.length) {
+      localHits.slice(0, 10).forEach(function (f) {
+        lines.push("- 《" + f.t + "》（" + f.kb + " KB，工作台「⚖️ 刑事资料库 → 吉安本地判例」可查全文）");
+      });
+      lines.push("");
+      lines.push("> 判例仅供类比参考：核对案发时间与裁判时点、情节档次、数额档位是否可比；**不构成对本案结果的承诺**。");
+    } else if (M.JIANGXI && M.JIANGXI.noCaseHint) {
+      lines.push("- " + M.JIANGXI.noCaseHint);
+    }
+    if (M.JIANGXI && M.JIANGXI.caseSearch) lines.push("- " + M.JIANGXI.caseSearch);
+    lines.push("");
+    lines.push("### （三）全国性法规与司法解释（资料库现行文件）");
     lines.push("");
     if (lawFiles.length) {
       lawFiles.slice(0, 12).forEach(function (f) {
@@ -456,11 +497,11 @@
     M.NEXT_STEPS.forEach(function (n) { lines.push("- [ ] " + n); });
     lines.push("");
 
-    lastOutline = { md: lines.join("\n"), name: name + "_" + charge };
+    lastOutline = { md: lines.join("\n"), name: charge };
 
     $("#m-out").classList.remove("hidden");
     $("#m-preview").innerHTML = mdToHtml(lastOutline.md);
-    st.textContent = "✅ 提纲已生成：" + name + " · " + charge + "（可下载/打印）";
+    st.textContent = "✅ 提纲已生成：" + charge + "（含江西量刑细则" + (localHits.length ? "与本地判例" : "") + "，可下载/打印）";
     st.style.color = "var(--ok)";
   }
 
