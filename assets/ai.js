@@ -48,8 +48,24 @@
       base: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-plus",
       keyUrl: "https://bailian.console.aliyun.com/?apiKey=1#/api-key",
       signUrl: "https://bailian.console.aliyun.com",
-      cors: true,
+      cors: true, free: true,
       note: "✅ 浏览器直连实测可用；新用户常有免费额度"
+    },
+    siliconflow: {
+      id: "siliconflow", name: "硅基流动（SiliconFlow）", icon: "🟢",
+      base: "https://api.siliconflow.cn/v1", model: "Qwen/Qwen2.5-7B-Instruct",
+      keyUrl: "https://cloud.siliconflow.cn/account/ak",
+      signUrl: "https://cloud.siliconflow.cn",
+      cors: true, free: true,
+      note: "✅ 直连实测可用 · 免费试用首选：注册即送额度，Qwen2.5-7B 等小模型免费档零成本"
+    },
+    modelscope: {
+      id: "modelscope", name: "魔搭 ModelScope（阿里）", icon: "🧩",
+      base: "https://api-inference.modelscope.cn/v1", model: "Qwen/Qwen2.5-7B-Instruct",
+      keyUrl: "https://modelscope.cn/my/mycaceToken",
+      signUrl: "https://modelscope.cn",
+      cors: true, free: true,
+      note: "✅ 直连实测可用 · 每天免费推理额度（绑魔搭账号即得），适合零成本试用"
     },
     zhipu: {
       id: "zhipu", name: "智谱 GLM", icon: "💡",
@@ -69,6 +85,32 @@
     { name: "元典开放平台", url: "https://open.chineselaw.com", desc: "法律 AI API / MCP：法规·案例·企业·证券·幻觉校验（按量积分计费）" }
   ];
 
+  /* ================= 全所共享体验通道（可选，定向分发不入库） =================
+   * data/ai-shared.js（.gitignore 排除）定义 window.AI_SHARED：
+   *   { provider: "deepseek", base: "可选覆盖", key: "sk-…", model: "可选覆盖", note: "所内说明" }
+   * 维护者自费充值一个 Key 随律协/所内包分发，律师打开即可试用，无需自配。
+   * 公开仓库只有 ai-shared.example.js（假 Key 教格式）。 */
+  function shared() {
+    var s = window.AI_SHARED;
+    return (s && s.key && PROVIDERS[s.provider]) ? s : null;
+  }
+  /* 当前 provider 实际生效的通道：自配 Key 优先，否则回落共享体验 */
+  function effective(pid) {
+    pid = pid || activeProvider();
+    var own = getKey(pid);
+    if (own) return { key: own, base: PROVIDERS[pid].base, model: getModel(pid), source: "own", pid: pid };
+    var s = shared();
+    if (s && s.provider === pid) {
+      return {
+        key: s.key,
+        base: s.base || PROVIDERS[pid].base,
+        model: s.model || getModel(pid),
+        source: "shared", pid: pid
+      };
+    }
+    return null;
+  }
+
   /* ================= 配置存取（仅本机 localStorage） ================= */
   function cfg() {
     try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; }
@@ -78,7 +120,12 @@
     try { localStorage.setItem(LS_KEY, JSON.stringify(c)); return true; }
     catch (e) { return false; }
   }
-  function activeProvider() { return cfg().provider || "deepseek"; }
+  function activeProvider() {
+    var c = cfg();
+    if (c.provider) return c.provider;
+    var s = shared();
+    return s ? s.provider : "deepseek";   // 无自配时默认跟随共享体验通道
+  }
   function getKey(pid) {
     pid = pid || activeProvider();
     return (cfg().keys || {})[pid] || "";
@@ -90,7 +137,7 @@
   function ready() {
     var pid = activeProvider();
     var p = PROVIDERS[pid];
-    return !!(p && p.cors && getKey(pid));
+    return !!(p && p.cors && effective(pid));
   }
 
   /* ================= OpenAI 兼容调用（非流式） ================= */
@@ -99,16 +146,21 @@
     var pid = opts.provider || activeProvider();
     var p = PROVIDERS[pid];
     if (!p) return Promise.reject(new Error("未知的服务商"));
-    if (!p.cors) return Promise.reject(new Error(p.name + " 暂不支持浏览器直连（CORS 限制）。请改用 DeepSeek / Kimi / 通义千问，或使用其官方客户端。"));
-    var key = getKey(pid);
-    if (!key) return Promise.reject(new Error("尚未配置 " + p.name + " 的 API Key——请到「律师工具 → AI 助手 → AI 接入设置」填写"));
+    if (!p.cors) return Promise.reject(new Error(p.name + " 暂不支持浏览器直连（CORS 限制）。请改用 DeepSeek / Kimi / 通义千问 / 硅基流动 / 魔搭，或使用其官方客户端。"));
+    var eff = effective(pid);
+    if (!eff) {
+      var s = shared();
+      var hint = s ? ("全所共享体验通道当前配置的是「" + PROVIDERS[s.provider].name + "」，可在服务商卡片中切换到它直接试用；或自配 " + p.name + " 的 Key")
+                   : ("尚未配置 " + p.name + " 的 API Key——请到「律师工具 → AI 助手 → AI 接入设置」填写，或使用免费额度平台");
+      return Promise.reject(new Error(hint));
+    }
     var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, opts.timeout || 120000);
-    return fetch(p.base + "/chat/completions", {
+    return fetch(eff.base + "/chat/completions", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + eff.key },
       body: JSON.stringify({
-        model: opts.model || getModel(pid),
+        model: opts.model || eff.model,
         messages: messages,
         temperature: opts.temperature == null ? 0.4 : opts.temperature,
         stream: false
@@ -116,9 +168,9 @@
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (r) {
       clearTimeout(timer);
-      if (r.status === 401) throw new Error("API Key 无效或已过期（401），请到 AI 接入设置检查");
+      if (r.status === 401) throw new Error(eff.source === "shared" ? "共享体验 Key 已失效（401），请联系工作台维护者更换，或自配自己的 Key" : "API Key 无效或已过期（401），请到 AI 接入设置检查");
       if (r.status === 402) throw new Error("账户余额不足（402），请到服务商平台充值");
-      if (r.status === 429) throw new Error("调用频率或额度超限（429），请稍后再试");
+      if (r.status === 429) throw new Error("调用频率或额度超限（429）" + (eff.source === "shared" ? "，共享通道使用者较多请稍后再试，或自配自己的 Key 独享" : "，请稍后再试"));
       if (!r.ok) {
         return r.text().then(function (t) {
           throw new Error("接口错误 " + r.status + "：" + String(t || "").slice(0, 300));
@@ -136,20 +188,28 @@
   /* ================= 设置面板（供 tools.js 特判渲染） ================= */
   function renderSettingPanel() {
     var cur = activeProvider();
+    var s = shared();
     var html = "";
+    /* 共享体验通道横幅（存在 ai-shared.js 时显示） */
+    if (s) {
+      html += '<div class="ai-shared-banner">🔥 <b>全所共享体验通道已启用</b>——无需配置即可直接试用 AI'
+        + '（当前通道：' + esc(PROVIDERS[s.provider].name) + (s.note ? " · " + esc(s.note) : "") + '）。'
+        + '自配 Key 后将优先使用你自己的。</div>';
+    }
     /* 服务商选择 */
-    html += '<h4 style="margin:4px 0 10px">① 选择服务商并填写你的 API Key</h4>';
+    html += '<h4 style="margin:4px 0 10px">① 选择服务商并填写你的 API Key' + (s ? "（不填也能用上方共享通道试用）" : "") + '</h4>';
     html += '<div class="ai-prov-grid">';
     Object.keys(PROVIDERS).forEach(function (pid) {
       var p = PROVIDERS[pid];
-      var hasKey = !!getKey(pid);
+      var own = !!getKey(pid);
+      var viaShared = !!(s && s.provider === pid);
+      var badge = own ? "已配置 Key" : (viaShared ? "共享体验 ✓" : (p.cors ? (p.free ? "免费额度" : "可直连") : "需客户端"));
+      var badgeCls = own ? "ok" : (viaShared ? "shared" : (p.cors ? (p.free ? "free" : "") : "warn"));
       html += '<label class="ai-prov-card' + (cur === pid ? " active" : "") + '" data-pid="' + pid + '">'
         + '<input type="radio" name="ai-prov" value="' + pid + '"' + (cur === pid ? " checked" : "") + '>'
         + '<span class="ai-prov-icon">' + p.icon + '</span>'
         + '<span class="ai-prov-name">' + esc(p.name) + '</span>'
-        + '<span class="ai-prov-badge ' + (hasKey ? "ok" : (p.cors ? "" : "warn")) + '">'
-        + (hasKey ? "已配置 Key" : (p.cors ? "可直连" : "需客户端"))
-        + '</span></label>';
+        + '<span class="ai-prov-badge ' + badgeCls + '">' + badge + '</span></label>';
     });
     html += '</div>';
     /* 当前服务商的 Key / 模型 */
@@ -173,9 +233,13 @@
   function renderKeyBox(pid) {
     var p = PROVIDERS[pid];
     if (!p) return "";
-    var html = '<div class="ai-key-row"><label class="ai-key-label">' + p.icon + ' ' + esc(p.name) + '</label>';
+    var s = shared();
+    var viaShared = !!(s && s.provider === pid && !getKey(pid));
+    var html = '<div class="ai-key-row"><label class="ai-key-label">' + p.icon + ' ' + esc(p.name)
+      + (viaShared ? ' <span style="font-size:11px;color:#15803d;background:#dcfce7;border-radius:999px;padding:2px 8px;margin-left:6px">当前走共享体验通道</span>' : "")
+      + '</label>';
     html += '<div class="ai-key-inputs">';
-    html += '<input type="password" id="ai-key-input" class="search-input" placeholder="粘贴 API Key（sk-…）" value="' + esc(getKey(pid)) + '" autocomplete="off">';
+    html += '<input type="password" id="ai-key-input" class="search-input" placeholder="粘贴 API Key（sk-…），留空则用共享通道" value="' + esc(getKey(pid)) + '" autocomplete="off">';
     html += '<input type="text" id="ai-model-input" class="search-input" placeholder="模型名" value="' + esc(getModel(pid)) + '" title="模型名可留默认">';
     html += '</div><div class="ai-key-btns">';
     html += '<a class="btn btn-sm" href="' + esc(p.keyUrl) + '" target="_blank" rel="noopener noreferrer">🔑 获取 Key ↗</a>';
@@ -227,8 +291,9 @@
       st.textContent = "⏳ 正在连接 " + PROVIDERS[pid].name + " …";
       st.style.color = "";
       var c = cfg();
-      c.keys = c.keys || {}; c.keys[pid] = kv;
-      saveCfg(c);
+      var kv = $("#ai-key-input").value.trim();
+      if (kv) { c.keys = c.keys || {}; c.keys[pid] = kv; saveCfg(c); }
+      /* 输入框为空时不存空 key：直接测当前生效通道（可能是共享体验） */
       chat([{ role: "user", content: "回复「连通」两个字" }], { provider: pid, temperature: 0, timeout: 30000 })
         .then(function (txt) {
           st.textContent = "✅ 连通成功，模型回复：" + String(txt || "").slice(0, 40);
@@ -242,15 +307,16 @@
   }
 
   function render() {
-    /* 刷新当前工具视图（tools.js 全量 render 会重建面板；这里只刷新徽章状态） */
-    var grid = $$(".ai-prov-card");
-    grid.forEach(function (c) {
+    /* 刷新服务商卡片徽章（自配/共享/免费额度 三态） */
+    var s = shared();
+    $$(".ai-prov-card").forEach(function (c) {
       var pid = c.getAttribute("data-pid");
       var badge = $(".ai-prov-badge", c);
       if (!badge) return;
-      var hasKey = !!getKey(pid);
-      badge.textContent = hasKey ? "已配置 Key" : (PROVIDERS[pid].cors ? "可直连" : "需客户端");
-      badge.className = "ai-prov-badge " + (hasKey ? "ok" : (PROVIDERS[pid].cors ? "" : "warn"));
+      var own = !!getKey(pid);
+      var viaShared = !!(s && s.provider === pid);
+      badge.textContent = own ? "已配置 Key" : (viaShared ? "共享体验 ✓" : (PROVIDERS[pid].cors ? (PROVIDERS[pid].free ? "免费额度" : "可直连") : "需客户端"));
+      badge.className = "ai-prov-badge " + (own ? "ok" : (viaShared ? "shared" : (PROVIDERS[pid].cors ? (PROVIDERS[pid].free ? "free" : "") : "warn")));
     });
   }
 
@@ -271,6 +337,13 @@
       ".ai-prov-badge { font-size:10.5px; border-radius:999px; padding:2px 8px; background:#f1f5f9; color:#6b7280; margin-left:auto; }",
       ".ai-prov-badge.ok { background:#dcfce7; color:#15803d; }",
       ".ai-prov-badge.warn { background:#fef3c7; color:#b45309; }",
+      ".ai-prov-badge.free { background:#e0f2fe; color:#0369a1; }",
+      ".ai-prov-badge.shared { background:#dcfce7; color:#15803d; }",
+      ".ai-shared-banner { background:linear-gradient(135deg,#ecfdf5,#d1fae5); border:1px solid #a7f3d0;",
+      "  border-radius:12px; padding:12px 16px; margin-bottom:14px; font-size:13.5px; line-height:1.7; color:#065f46; }",
+      ".ai-tag { display:inline-flex; align-items:center; gap:3px; font-size:10.5px; font-weight:700;",
+      "  color:#7c3aed; background:#f3e8ff; border:1px solid #e2d5fb; border-radius:999px; padding:2px 9px;",
+      "  vertical-align:middle; cursor:help; }",
       ".ai-key-box { background:#fff; border:1px solid var(--line,#e5e9f2); border-radius:12px; padding:14px 16px; }",
       ".ai-key-row .ai-key-label { font-weight:700; font-size:14px; color:#111827; display:block; margin-bottom:10px; }",
       ".ai-key-inputs { display:grid; grid-template-columns:1fr 170px; gap:9px; }",
@@ -303,7 +376,10 @@
     ready: ready,
     cfg: cfg,
     getKey: getKey,
+    shared: shared,
+    effective: effective,
     activeProvider: activeProvider,
-    mountSetting: mountSetting
+    mountSetting: mountSetting,
+    ensureStyle: ensureStyle    /* 供工具卡片「🤖 AI」徽章渲染前注入样式（幂等） */
   };
 })();

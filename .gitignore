@@ -1,6 +1,8 @@
 # ===== 隐私红线：敏感数据永不入库 =====
 # 法官座机 / 律师手机号等内部通讯录数据
 data/contacts-private.js
+# 全所共享 AI 体验 Key（维护者自费充值，随所内包定向分发）
+data/ai-shared.js
 # 吉安本地刑事判例（公开裁判文书汇编，含当事人真实姓名，仅本机分发）
 data/xingshi/cat-19.js
 
