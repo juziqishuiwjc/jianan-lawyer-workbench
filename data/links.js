@@ -130,6 +130,11 @@ window.LINKS_DATA = {
           name: "北大法宝",
           url: "https://www.pkulaw.com",
           desc: "法规库 + 司法案例 + 英文法规（本所主力检索库）"
+        },
+        {
+          name: "LawRefBook 法律快查",
+          url: "https://lawrefbook.github.io",
+          desc: "开源中国法律快查手册：收录 10000+ 部法律 / 行政法规 / 司法解释，可按条文定位（如搜「劳动合同法第三十九条」）；配套 GitHub 开源项目 LawRefBook/Laws（2026-12-04 实测可达）"
         }
       ]
     },

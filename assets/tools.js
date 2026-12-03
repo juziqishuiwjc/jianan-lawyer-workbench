@@ -585,7 +585,9 @@
       rows.push([lev + " 级伤残赔偿金", income + " × " + years + " 年 × " + (coef * 100) + "%", fmtMoney(v) + " 元"]); total += v;
     }
     [["t-med", "医疗费"], ["t-mis", "误工费"], ["t-nur", "护理费/交通/营养等"], ["t-spirit", "精神抚慰金"]].forEach(function (x) {
-      var v = parseFloat($(x[0]).value);
+      var el = document.getElementById(x[0]);
+      if (!el) { st.textContent = "❌ 缺少输入元素：" + x[0] + "（请切回工具重开）"; st.style.color = ""; return; }
+      var v = parseFloat(el.value);
       if (v > 0) { rows.push([x[1], "（按实际主张）", fmtMoney(v) + " 元"]); total += v; }
     });
     var doc = {
@@ -837,7 +839,21 @@
     if (gen) gen.addEventListener("click", function () {
       var st = $("#t-status"); st.style.color = "";
       var fn = TOOL_BUILDERS[LINE + "." + TOOL];
-      if (fn) fn(window.TOOLS_DATA);
+      if (fn) {
+        try { fn(window.TOOLS_DATA); }
+        catch (e) {
+          var line = "";
+          try {
+            var stLines = String(e.stack || "").split("\n");
+            for (var i = 0; i < stLines.length; i++) {
+              var m2 = stLines[i].match(/tools\.js:(\d+):(\d+)/);
+              if (m2) { line = " @tools.js:" + m2[1] + ":" + m2[2]; break; }
+            }
+          } catch (e2) {}
+          st.textContent = "❌ 生成出错：" + e.message + line;
+          st.style.color = "";
+        }
+      }
     });
     var evAdd = $("#t-ev-add", main);
     if (evAdd) evAdd.addEventListener("click", function () {
