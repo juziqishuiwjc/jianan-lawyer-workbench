@@ -1,0 +1,12 @@
+# uploads 目录安全加固（宝塔站点根目录放本文件与 collect-api.php 同级即可生效）
+# 放在 uploads/.htaccess
+
+# 禁止执行任何脚本（收集的附件只允许下载查看，绝不执行）
+<FilesMatch "\.(php|php5|php7|phtml|asp|aspx|jsp|cgi|pl|py|sh)$">
+  Require all denied
+</FilesMatch>
+
+# 禁止列出目录内容
+Options -Indexes
+
+# 允许直接下载图片与常见文档（默认即可，无须额外配置）

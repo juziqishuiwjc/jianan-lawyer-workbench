@@ -93,10 +93,14 @@
   "use strict";
 
   /* ===== 维护者配置 =====
-   * onlineFormUrl：开通在线收集表（腾讯问卷/腾讯文档收集表等，支持手机直传）后填入 URL，
+   * apiUrl：在宝塔服务器部署 server/collect-api.php 后，把接口 URL 填到这里
+   *          （如 https://collect.你的域名/collect-api.php）——律师点「提交」直接落到你服务器，
+   *          宝塔文件管理器看 uploads/ 目录即可。留空则回退「本机打包 zip → 手动转发」模式。
+   * onlineFormUrl：开通在线收集表（腾讯问卷/腾讯文档收集表等）后填入 URL，
    *                页面自动出现「在线提交」入口；留空则不显示。
-   * group：        汇总文件提示发到哪个群。 */
+   * group：        汇总文件提示发到哪个群（回退模式文案用）。 */
   var COLLECT = {
+    apiUrl: "",
     onlineFormUrl: "",
     group: "吉安律师交流①群"
   };
@@ -169,13 +173,45 @@
   function $$(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 
-  /* ---------- 提交：打包一个 zip 自动下载，转发即完成 ---------- */
+  /* ---------- 提交：有 apiUrl → 直接上传到维护者服务器；否则本机打包下载转发 ---------- */
   $("#cl-submit").addEventListener("click", function () {
     var btn = this;
     var text = $("#cl-text").value.trim();
     if (!text && !files.length) { msg("内容或附件至少填一样～（都选填，但总得告诉我点什么）", "err"); return; }
 
-    btn.disabled = true; btn.textContent = "⏳ 正在打包…";
+    if (COLLECT.apiUrl) { submitToApi(btn); return; }
+    submitLocal(btn);
+  });
+
+  /* 模式一：上传到维护者服务器（server/collect-api.php） */
+  function submitToApi(btn) {
+    btn.disabled = true; btn.textContent = "⏳ 正在提交…";
+    var fd = new FormData();
+    fd.append("text", $("#cl-text").value.trim());
+    fd.append("name", $("#cl-name").value.trim());
+    files.forEach(function (f, i) { fd.append("files[]", new Blob([f.data]), f.name); });
+
+    fetch(COLLECT.apiUrl, { method: "POST", body: fd })
+      .then(function (r) { return r.json().catch(function () { throw new Error("服务器响应异常（HTTP " + r.status + "）"); }); })
+      .then(function (j) {
+        if (!j.ok) throw new Error(j.error || "提交失败，请稍后再试");
+        /* 成功：清空表单 */
+        $("#cl-text").value = "";
+        files.forEach(function (f) { if (f.url) URL.revokeObjectURL(f.url); });
+        files = [];
+        renderThumbs();
+        msg("✅ 提交成功，感谢共建！🙏 维护者核对后会统一更新进工作台。", "");
+      })
+      .catch(function (e) {
+        msg("❌ 在线提交失败：" + e.message + " —— 已改为生成打包文件，请下载后发到【" + COLLECT.group + "】或私信维护者。", "err");
+        submitLocal(null, true);
+      })
+      .finally(function () { btn.disabled = false; btn.textContent = "📮 提交"; });
+  }
+
+  /* 模式二（兜底）：本机打包 zip 自动下载，转发即完成 */
+  function submitLocal(btn, silentStart) {
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ 正在打包…"; }
     try {
       var d = new Date();
       function p2(n) { return (n < 10 ? "0" : "") + n; }
@@ -220,7 +256,7 @@
     } catch (e) {
       msg("打包失败：" + e.message, "err");
     }
-    btn.disabled = false; btn.textContent = "📮 提交";
+    if (btn) { btn.disabled = false; btn.textContent = "📮 提交"; }
   });
 })();
 </script>
