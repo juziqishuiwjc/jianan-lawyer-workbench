@@ -137,9 +137,10 @@ jianlvshigzt/
 - [x] M6 示范文本库（2026-12-04：最高法 67 类起诉状答辩状示范文本（法〔2025〕82 号）226 份官方 docx 内置 `data/sftb/`，9 分组折叠 + 案由搜索 + 点击下载；来源 lawtext/docs-legal-templates 开源仓库拉取（GitHub raw 直连），属司法公开文件可随仓库分发；新增 `assets/sftb.js`、`data/sftb-index.js`；file:// 与 HTTP 双模式实测通过，仓库体积 +45.9 MB）
 - [x] M7 AI 助手 + 导航重排（2026-12-04：① 导航按使用频率重排——律师工具最上、开庭时间表最下、刑事资料库并入工具刑事条线第一卡（xingshi 路由保留、侧栏无入口）；② **AI 接入设置**（律师自配 API Key，存 localStorage `jantai_ai_config` 不上传、费用自理；DeepSeek/Kimi/通义千问浏览器直连——2026-12-04 CORS 预检实测通过，智谱 GLM 预检无 CORS 头标注「需客户端」；每家附获取 Key 链接 + 一键测试连通）；③ **AI 定制提纲**（`xingshi.js` 会见提纲页「🤖 AI 定制提纲」按钮，组装案情+底稿调 OpenAI 兼容接口，结果可下载/复制；真实调用链实测 401 反馈清晰）；④ 元典全家桶直达卡（智库 chineselaw.com / 问达 ailaw.cn / AutoClaw / 开放平台 open.chineselaw.com，数据单一来源 `ai.js`）；新增 `assets/ai.js`，设置面板由 ai.js 渲染、tools.js 特判挂载）
 - [x] M7.5 免费试用 + AI 标注（2026-12-04：① 服务商扩到六家——新增硅基流动（免费模型档+注册送额度）、魔搭 ModelScope（每日免费推理额度），CORS 直连实测通过，零成本试用；② **全所共享体验通道**：`data/ai-shared.js`（🚫 .gitignore 排除）由维护者填共享 Key 随所内包分发，律师打开即用无需自配；优先级=自配 Key > 共享通道；面板绿色横幅 + 徽章「共享体验 ✓」+ 提供示例 `ai-shared.example.js`；③ **🤖 AI 标注**：含 AI 的工具卡片挂紫色徽章（tools.js 卡片 `ai: true` 属性 → `.ai-tag`，悬停看说明；样式由 ai.js ensureStyle 注入，幂等）；当前标注：首次会见提纲）
+- [x] M7.6 AI 接入极简化（2026-12-04 按用户要求：**只认 DeepSeek**——删除全部服务商选择/模型选择/多家徽章，律师粘贴一个 DeepSeek Key（platform.deepseek.com/api_keys）点保存即全部启用；模型固定 deepseek-chat；localStorage 格式简化为 `{ key }`（getKey 兼容旧 `{ keys: { deepseek } }` 格式）；共享体验通道保留（provider 固定 deepseek）；ai.js 重写为极简单框两步引导；工具卡片「🤖 AI」徽章机制保留）
 - 待办方向：监狱/公证处数据补全（现 2 条）、其余县市法官座机批次录入、其余律协分会数据、工具页第二波（律师函骨架 / 保全申请书骨架等）。
 
 ---
 
 **维护者**：王吉成律师（江西吉泰律师事务所）
-**最后更新**：2026-12-04（M7.5：免费试用——新增硅基流动/魔搭两家免费额度平台（CORS 实测）+ 全所共享体验通道（`data/ai-shared.js` 不入库定向分发）+ 🤖 AI 功能徽章标注；红线表新增 ai-shared.js）
+**最后更新**：2026-12-04（M7.6：AI 接入极简化——只认 DeepSeek，律师粘贴 Key 点保存即全部启用，删除多服务商选择；共享体验通道保留；浏览器端到端测试通过）
