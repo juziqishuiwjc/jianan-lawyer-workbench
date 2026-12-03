@@ -71,7 +71,7 @@
     ],
     pochan: [
       { id: "declare", icon: "📮", name: "债权申报期限", desc: "受理 25 日公告 + 申报期限 30～90 日（第 14/45 条）", tool: true },
-      { id: "checklist", icon: "🗂️", name: "申报登记与审查清单", desc: "登记八项 + 审查六项（深圳规程/操作指引，源自律协开源库）", tool: true },
+      { id: "notice", icon: "📢", name: "债权申报公告 AI 生成", desc: "填必备要素 + 上传律所既往模板 → AI 按模板风格一键生成（破产法 14 条事项齐全）", tool: true, ai: true },
       { id: "order", icon: "⚖️", name: "清偿顺序速查", desc: "第 113 条原文 + 四层顺序表 + 职工债权免申报", tool: true },
       { id: "reorg", icon: "🔄", name: "重整计划期限", desc: "裁定重整后 6 个月 + 延 3 个月（第 79 条）", tool: true },
       { id: "fee", icon: "💰", name: "管理人报酬计算", desc: "法释〔2007〕9 号第 2 条七档分段（12%～0.5%）", tool: true }
@@ -886,8 +886,22 @@
       + '<label>指定管理人决定书收到日（选填）<input type="date" id="t-mgr"></label>'
       + "</div>";
   };
-  TOOL_FORMS["pochan.checklist"] = function () {
-    return '<div class="fields" style="padding:12px 16px 4px"><p class="hint">债权申报登记与实质审查核查底稿（源自律协开源库 pa1nrui1/legal-skills《债权申报与审查》，操作指引口径）。</p></div>';
+  TOOL_FORMS["pochan.notice"] = function () {
+    return '<div class="form-grid" style="padding:12px 16px 4px">'
+      + '<p class="hint full" style="margin:0 0 4px">带 <em>*</em> 为必备要素，缺一不可生成；模板仅供 AI 学习格式与措辞，不会照搬其中的当事人信息。</p>'
+      + '<label class="full">① 破产公司（债务人）全称 <em>*</em><input type="text" id="t-debtor" placeholder="如：江西某某科技有限公司"></label>'
+      + '<label>② 受理法院 <em>*</em><input type="text" id="t-court" placeholder="如：江西省吉安市中级人民法院"></label>'
+      + '<label>③ 管理人 / 律所名称 <em>*</em><input type="text" id="t-firm" placeholder="如：江西某某律师事务所"></label>'
+      + '<label>④ 联系人 <em>*</em><input type="text" id="t-contact" placeholder="如：张律师"></label>'
+      + '<label>⑤ 联系电话 <em>*</em><input type="text" id="t-phone" placeholder="如：0796-8xxxxxx"></label>'
+      + '<label class="full">⑥ 管理人处理事务地址 <em>*</em><input type="text" id="t-addr" placeholder="如：江西省吉安市吉州区××路×号×楼"></label>'
+      + '<label>⑦ 债权申报期限 <em>*</em><input type="text" id="t-period" placeholder="如：2026年12月10日至2027年1月9日"></label>'
+      + '<label>⑧ 申报地点 <em>*</em><input type="text" id="t-place" placeholder="如：管理人办公地址（可同上）"></label>'
+      + '<label>⑨ 第一次债权人会议时间地点（选填）<input type="text" id="t-meet" placeholder="留空则 AI 用「____」占位"></label>'
+      + '<label>⑩ 其他需写入事项（选填）<input type="text" id="t-extra" placeholder="如：案号、公告期、注意事项补充"></label>'
+      + '<label class="full">⑪ 上传律所既往公告模板 <em>*</em><input type="file" id="t-tpl" accept=".docx,.txt"></label>'
+      + '<p class="hint full" style="margin:2px 0 0">支持 .docx / .txt（UTF-8）；旧版 .doc 请先另存为 .docx。模板用于学习格式、段落顺序与措辞风格。</p>'
+      + "</div>";
   };
   TOOL_FORMS["pochan.order"] = function () {
     return '<div class="fields" style="padding:12px 16px 4px"><p class="hint">第 113 条清偿顺序原文 + 四层顺序表，点「生成」预览可导出 Word。</p></div>';
@@ -1060,20 +1074,96 @@
     showDoc(doc, "破产债权申报期限测算表");
   };
 
-  TOOL_BUILDERS["pochan.checklist"] = function (D) {
-    var doc = {
-      title: "债权申报登记与审查清单",
-      meta: [nowStr() + " 生成 · 源自律协开源库 pa1nrui1/legal-skills《债权申报与审查》+ 破产法条文"],
-      sections: [
-        { h: "一、登记项目（操作指引口径）", items: D.POCHAN.register },
-        { h: "二、实质审查要点", items: D.POCHAN.review },
-        { quote: D.POCHAN.law49 },
-        { quote: D.POCHAN.law57 },
-        { quote: D.POCHAN.law56 },
-        { quote: D.POCHAN.law48 }
-      ]
-    };
-    showDoc(doc, "债权申报登记与审查清单");
+  /* 读取公告模板：.txt 直接读；.docx 用 pizzip 解包 word/document.xml 提取段落文本 */
+  function readTemplateText(file) {
+    return new Promise(function (resolve, reject) {
+      var name = (file.name || "").toLowerCase();
+      var reader = new FileReader();
+      if (/\.txt$/.test(name)) {
+        reader.onload = function () { resolve(String(reader.result || "")); };
+        reader.onerror = function () { reject(new Error("模板文件读取失败")); };
+        reader.readAsText(file, "UTF-8");
+        return;
+      }
+      if (!/\.docx$/.test(name)) {
+        reject(new Error("模板仅支持 .docx 或 .txt（旧版 .doc 请先另存为 .docx）"));
+        return;
+      }
+      reader.onload = function () {
+        window.JantaiDocx.ensure(function () {
+          try {
+            var zip = new window.PizZip(reader.result);
+            var f = zip.file("word/document.xml");
+            if (!f) throw new Error("不是有效的 docx（缺 word/document.xml）");
+            var xml = f.asText();
+            var lines = xml.split(/<\/w:p>/).map(function (p) {
+              var ms = p.match(/<w:t[^>]*>[\s\S]*?<\/w:t>/g) || [];
+              return ms.map(function (t) { return t.replace(/<[^>]+>/g, ""); }).join("");
+            }).map(function (s) {
+              return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+            }).filter(function (s) { return s.trim(); });
+            resolve(lines.join("\n"));
+          } catch (e) { reject(new Error("docx 模板解析失败：" + e.message)); }
+        });
+      };
+      reader.onerror = function () { reject(new Error("模板文件读取失败")); };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  TOOL_BUILDERS["pochan.notice"] = function () {
+    var st = $("#t-status");
+    var gen = $("#t-gen");
+    var need = [["#t-debtor", "破产公司（债务人）全称"], ["#t-court", "受理法院"], ["#t-firm", "管理人/律所名称"],
+      ["#t-contact", "联系人"], ["#t-phone", "联系电话"], ["#t-addr", "管理人处理事务地址"],
+      ["#t-period", "债权申报期限"], ["#t-place", "申报地点"]];
+    var val = {}, missing = [];
+    need.forEach(function (x) {
+      var v = ($(x[0]).value || "").trim();
+      val[x[1]] = v;
+      if (!v) missing.push(x[1]);
+    });
+    var file = $("#t-tpl").files && $("#t-tpl").files[0];
+    if (!file) missing.push("律所既往公告模板（上传）");
+    if (missing.length) { st.textContent = "❌ 必填项缺失：" + missing.join("、"); st.style.color = ""; return; }
+    if (!window.JantaiAI || !window.JantaiAI.ready()) {
+      st.textContent = "❌ 尚未配置 AI Key——请到「🤖 AI 助手」粘贴 DeepSeek Key（或使用全所共享体验通道）后重试";
+      st.style.color = "";
+      return;
+    }
+    var meet = ($("#t-meet").value || "").trim();
+    var extra = ($("#t-extra").value || "").trim();
+    st.style.color = "";
+    st.textContent = "⏳ 正在读取模板并调用 AI 生成公告…";
+    if (gen) gen.disabled = true;
+    readTemplateText(file).then(function (tpl) {
+      var tplText = tpl.length > 3000 ? tpl.slice(0, 3000) + "\n……（模板较长，已截断）" : tpl;
+      var sys = "你是资深破产业务律师，受破产管理人（律师事务所）委托起草《债权申报公告》。严格依据《中华人民共和国企业破产法》第十四条，公告应当载明：（一）申请人、被申请人的名称或者姓名；（二）人民法院受理破产申请的时间；（三）申报债权的期限、地点和注意事项；（四）管理人的名称或者姓名及其处理事务的地址；（五）债务人的债务人或者财产持有人应当向管理人清偿债务或者交付财产的要求；（六）第一次债权人会议召开的时间和地点；（七）人民法院认为应当通知和公告的其他事项。文风为正式法律文书，结构清晰。";
+      var usr = "【本次公告必备要素】\n"
+        + "破产公司（债务人）全称：" + val["破产公司（债务人）全称"] + "\n"
+        + "受理法院：" + val["受理法院"] + "\n"
+        + "管理人/律所名称：" + val["管理人/律所名称"] + "\n"
+        + "联系人：" + val["联系人"] + "　联系电话：" + val["联系电话"] + "\n"
+        + "管理人处理事务地址：" + val["管理人处理事务地址"] + "\n"
+        + "债权申报期限：" + val["债权申报期限"] + "\n"
+        + "申报地点：" + val["申报地点"] + "\n"
+        + "第一次债权人会议（时间地点）：" + (meet || "（未提供，请用「____」占位）") + "\n"
+        + (extra ? "其他需写入事项：" + extra + "\n" : "")
+        + "\n【参考模板（仅供学习格式、段落顺序与措辞风格；严禁照搬其中的当事人名称、案号、日期、联系方式等具体信息）】\n"
+        + tplText
+        + "\n\n请按上述要素与模板风格，生成一份完整的《债权申报公告》正文。直接输出公告正文，不要解释、不要加说明。公告须覆盖企业破产法第十四条要求的全部事项；要素未提供的，用「____」占位以便律师补填。";
+      return window.JantaiAI.chat([{ role: "system", content: sys }, { role: "user", content: usr }], { temperature: 0.3, timeout: 180000 });
+    }).then(function (text) {
+      var md = /^#{1,3}\s/m.test(text) ? text : "# 债权申报公告\n\n" + text;
+      var doc = window.JantaiDocx.mdToDoc(md);
+      doc.meta = ["AI 生成初稿 · " + nowStr() + " · 模板参照：" + file.name + " · 定稿前请律师逐项核对法定事项、当事人名称与期限"];
+      showDoc(doc, "债权申报公告_" + val["破产公司（债务人）全称"].slice(0, 12), "✅ 公告初稿已生成，可导出 Word 后补充完善");
+    }).catch(function (e) {
+      st.textContent = "❌ " + (e && e.message ? e.message : String(e));
+      st.style.color = "";
+    }).then(function () {
+      if (gen) gen.disabled = false;
+    });
   };
 
   TOOL_BUILDERS["pochan.order"] = function (D) {
