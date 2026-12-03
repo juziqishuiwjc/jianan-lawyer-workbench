@@ -797,8 +797,9 @@
       })[0];
       var phone = tel && tel.phone ? tel.phone : "";
       var hasCoord = k.lat && k.lng;
+      var searchKw = k.kw || k.match || k.name;
       var navHref = hasCoord ? amapNavUrl(k.lng, k.lat, k.name)
-                             : amapSearchUrl(k.match || k.name, "吉安");
+                             : amapSearchUrl(searchKw, "吉安");
       html += '<div class="frow" style="align-items:flex-start;gap:8px;padding:10px 0">'
         + '<div style="flex:1;min-width:0">'
         +   '<div style="font-weight:700;font-size:14.5px">' + esc(k.name)
@@ -809,7 +810,7 @@
         + "</div>"
         + '<div style="display:flex;flex-direction:column;gap:5px;align-items:stretch;flex:none">'
         +   '<a class="btn btn-primary btn-sm" href="' + navHref + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">' + (hasCoord ? "🧭 高德导航" : "🔍 高德搜索") + "</a>"
-        +   (k.conf !== "direct" ? '<a class="btn btn-sm" href="' + amapSearchUrl(k.match || k.name, "吉安") + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">🔍 搜索确认</a>' : "")
+        +   (k.conf !== "direct" ? '<a class="btn btn-sm" href="' + amapSearchUrl(searchKw, "吉安") + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">🔍 搜索确认</a>' : "")
         +   (hasCoord ? '<button class="btn btn-sm kss-copy" data-coord="' + k.lng + "," + k.lat + '">📍 复制坐标</button>' : "")
         + "</div></div>";
     });
