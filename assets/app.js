@@ -28,12 +28,13 @@
   /* ============================================================
    * Tab 路由（hash 方式，刷新 / 分享链接均保持）
    * ============================================================ */
-  var TABS = ["nav", "contacts", "schedule", "delegate", "tools", "xingshi"];
+  var TABS = ["nav", "contacts", "schedule", "delegate", "sftb", "tools", "xingshi"];
   var TAB_META = {
     nav:       { title: "常用网站", desc: "吉安律师日常办案常用入口（25 个实测可达）" },
     contacts:  { title: "便携通讯录", desc: "法院 / 检察院 / 公安 / 法官座机 / 看守所 / 鉴定 / 公证" },
     schedule:  { title: "开庭时间表", desc: "数据只存本机浏览器；到期自动倒计时" },
     delegate:  { title: "委托手续", desc: "律所官方模板：四类型一键生成 + 会见介绍信 + 立案登记表" },
+    sftb:      { title: "示范文本", desc: "最高法 67 类起诉状答辩状示范文本（法〔2025〕82 号），点击即下载" },
     tools:     { title: "律师工具", desc: "刑事 · 民商事 · 行政 · 非诉四大条线，产出一键导出 Word" },
     xingshi:   { title: "刑事资料库", desc: "146 份法规全文检索 + 首次会见提纲生成" }
   };
@@ -57,6 +58,9 @@
     // 委托手续 / 律师工具 / 刑事资料库模块按需初始化（数据懒加载）
     if (tab === "delegate" && window.JantaiDelegate) {
       window.JantaiDelegate.onShow();
+    }
+    if (tab === "sftb" && window.JantaiSftb) {
+      window.JantaiSftb.onShow();
     }
     if (tab === "tools" && window.JantaiTools) {
       window.JantaiTools.onShow();
