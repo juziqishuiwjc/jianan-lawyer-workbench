@@ -74,9 +74,9 @@ window.CONTACTS_PUBLIC = [
   { type: "detention", name: "新干县看守所", area: "新干县", addr: "新干县金川镇淦阳路半边山", phone: "0796-2616788", note: "" },
   { type: "detention", name: "永丰县看守所", area: "永丰县", addr: "永丰县佐龙乡岭下村北侧G322省道旁", phone: "0796-2412400", note: "" },
   { type: "detention", name: "泰和县看守所", area: "泰和县", addr: "泰和县东岳府大道（导航建议搜「泰和县看守所(公交站)」）", phone: "0796-5376389", note: "" },
-  { type: "detention", name: "遂川县看守所", area: "遂川县", addr: "遂川县泉江镇桃芫村上官岭", phone: "0796-6329135", note: "" },
+  { type: "detention", name: "遂川县看守所", area: "遂川县", addr: "遂川县珠田镇来鸟岭（手册载泉江镇桃芫村上官岭）", phone: "0796-6329135", asOf: "2025-05", note: "2025-05-22 律协群内肖武军律师位置分享；与遂川县公安局特巡警大队点位相距约 200 米互证" },
   { type: "detention", name: "万安县看守所", area: "万安县", addr: "导航建议搜「万安县第五中学」，看守所在五中马路对面", phone: "0796-5700776", note: "" },
-  { type: "detention", name: "安福县看守所", area: "安福县", addr: "安福县平都镇五里亭村", phone: "0796-7622310", note: "" },
+  { type: "detention", name: "安福县看守所", area: "安福县", addr: "现与永新县看守所共用（本所装修中，在押人员羁押于永新）", phone: "0796-7622310", asOf: "2026-09", note: "2026-09-18 律协群内安福李律师确认「在永新」「跟永新的在一起」；会见请导航至永新县看守所（0796-7716506）" },
   { type: "detention", name: "永新县看守所", area: "永新县", addr: "永新县禾川镇泉山村", phone: "0796-7716506", note: "" },
   { type: "detention", name: "井冈山市看守所", area: "井冈山市", addr: "井冈山市新城区八面山大道", phone: "0796-6896018", note: "" },
 
