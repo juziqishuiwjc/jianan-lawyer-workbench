@@ -45,15 +45,21 @@
   </div>
 
   <div class="pk-steps">
-    <span>① 选择 docx 模板</span><span>② 核对占位符</span><span>③ 保存到本机 / 导出分享</span>
+    <span>① 选择 docx 模板</span><span>② 🤖 AI 自动标注（可选）</span><span>③ 核对占位符</span><span>④ 保存到本机 / 导出分享</span>
   </div>
 
   <div class="pk-drop" id="drop">
     <b>点击选择 .docx 模板文件</b>
-    <p>模板须用 docxtemplater 语法写占位符（Word 里直接输入 {姓名} {电话} 即可）<br>
+    <p>支持直接上传律所原始模板（带下划线空格、张某某示例的都行）——<b>上传后点「🤖 AI 自动标注」自动生成占位符</b>；也可手动在 Word 里写好 {姓名} {电话} 再上传<br>
     生成区保存 / 闭区间等高级语法见 docxtemplater 文档</p>
     <input type="file" id="file" accept=".docx" hidden>
   </div>
+
+  <div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap">
+    <button id="btn-ai" class="btn btn-primary" style="display:none">🤖 AI 自动标注占位符</button>
+    <button id="btn-restore" class="btn" style="display:none">↩ 还原原始模板</button>
+  </div>
+  <div id="ai-result"></div>
 
   <div id="editor" class="hidden">
     <div class="pk-meta">
@@ -87,11 +93,12 @@
 </div>
 
 <script src="assets/vendor/pizzip.min.js"></script>
+<script src="assets/ai.js"></script>
 <script>
 (function () {
   "use strict";
   var $ = function (s) { return document.querySelector(s); };
-  var state = { name: "", bin: "", tags: [] };   // bin: base64
+  var state = { name: "", bin: "", tags: [], originalBin: null };   // bin: base64；originalBin: AI 标注前的备份
 
   $("#drop").addEventListener("click", function () { $("#file").click(); });
   $("#file").addEventListener("change", function () {
@@ -114,6 +121,27 @@
     try { zip = new PizZip(u); }
     catch (e) { msg("文件解析失败：这不是有效的 docx（zip）文件。", "err"); return; }
 
+    state.bin = b64;
+    state.name = fileName;
+    state.originalBin = null;          // 新上传：清掉旧备份
+    $("#t-name").value = fileName;
+    $("#btn-ai").style.display = "";   // 🤖 AI 自动标注按钮亮起（无论模板有没有占位符）
+    $("#btn-restore").style.display = "none";
+    $("#ai-result").innerHTML = "";
+    extractTags();
+  }
+
+  function b64ToU8(b64) {
+    var bin = atob(b64), n = bin.length, u = new Uint8Array(n);
+    for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+
+  function extractTags() {
+    var zip;
+    try { zip = new PizZip(b64ToU8(state.bin)); }
+    catch (e) { msg("模板解析失败：" + e.message, "err"); return; }
+
     var found = {}, order = [];
     Object.keys(zip.files).forEach(function (name) {
       if (!/\.xml$/.test(name)) return;
@@ -130,19 +158,19 @@
       }
     });
 
+    $("#editor").classList.remove("hidden");
     if (!order.length) {
-      msg("没有在模板里找到 {占位符}。请先用 Word 把要替换的内容改成英文花括号形式再打包。", "err");
+      state.tags = [];
+      $("#tag-count").textContent = "尚未发现占位符";
+      $("#tag-body").innerHTML = "";
+      msg("模板里还没有 {占位符}——点上方「🤖 AI 自动标注占位符」让 AI 识别需要填写的空位；或在 Word 里手动改好再重新上传。", "");
       return;
     }
 
-    state.bin = b64;
     state.tags = order.map(function (t) {
       return { tag: t, label: prettify(t), req: /姓名|委托人|律所|电话/.test(t), opts: "" };
     });
-    state.name = fileName;
 
-    $("#t-name").value = fileName;
-    $("#editor").classList.remove("hidden");
     $("#tag-count").textContent = "共识别到 " + order.length + " 个占位符";
     renderTags();
     msg("已读取模板，请核对占位符并填写中文标签。", "ok");
@@ -231,6 +259,126 @@
   });
 
   $("#btn-back").addEventListener("click", function () { location.href = "index.html#delegate"; });
+
+  /* ================= 🤖 AI 自动标注占位符 ================= */
+  var AI_SYS = "你是资深法律文书模板处理专家。用户给你一份律所 Word 模板的纯文本（已去格式标签）。"
+    + "你的任务：找出所有「正式使用时才填写」的空位，并设计 docxtemplater 占位符。"
+    + "空位包括：下划线留白（____、＿＿＿）、空格区、空括号（　）、示例占位文字（张某某、某某某、XX律师事务所、×××）、"
+    + "待填日期（　年　月　日、2025年 月 日）、待填编号（〔2025〕 号）、待填金额（人民币 元）等。"
+    + "固定不变的标题、法律条文、说明性文字一律不要动。"
+    + "输出要求：只输出一个 JSON 数组（不要任何解释、不要 markdown 代码块标记），每项三个字段："
+    + '{"find":"从原文逐字复制的片段（含空位本身及前后各约3-6个字用于精确定位）","replace":"同样的片段但把空位/示例部分换成{占位符}","field":"占位符名（大写英文或拼音，下划线分隔，全文不重复）","desc":"字段中文名（如 委托人姓名）"}。'
+    + "注意：1）find 必须与原文完全一致，宁可短不可臆造；2）同一个空位只报一次，不同空位分别报；"
+    + "3）若文本中已经存在 {xxx} 形式的占位符，跳过它。";
+
+  function extractJson(txt) {
+    var s = String(txt || "").replace(/```json|```/g, "");
+    var a = s.indexOf("["), b = s.lastIndexOf("]");
+    if (a < 0 || b <= a) return null;
+    try { var arr = JSON.parse(s.slice(a, b + 1)); return Array.isArray(arr) ? arr : null; }
+    catch (e) { return null; }
+  }
+
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+  $("#btn-ai").addEventListener("click", function () {
+    if (!window.JantaiAI) { msg("AI 模块未加载（assets/ai.js）", "err"); return; }
+    if (!state.bin) { msg("请先上传模板文件", "err"); return; }
+    if (!window.JantaiAI.ready()) {
+      msg("尚未配置 AI：请到工作台「律师工具 → AI 助手」粘贴 DeepSeek Key（只存本机浏览器），或等待维护者分发共享体验包。", "err");
+      return;
+    }
+    if (!confirm("AI 标注会把模板的文字内容发送给你配置的 DeepSeek 进行分析（模板通常不含当事人真实信息；含敏感内容的请手动添加占位符）。\n"
+      + "标注前会自动备份原始模板，可随时一键还原。\n\n开始 AI 自动标注？")) return;
+    aiAnnotate();
+  });
+
+  function aiAnnotate() {
+    var btn = $("#btn-ai");
+    btn.disabled = true; btn.textContent = "🤖 AI 分析中…（约 20～60 秒）";
+    msg("", "");
+    try {
+      var zip = new PizZip(b64ToU8(state.bin));
+      var xml = zip.file("word/document.xml").asText();
+      var text = xml.replace(/<[^>]+>/g, "\n");
+      if (text.length > 30000) text = text.slice(0, 30000);   // 超长保护
+      var user = "模板文本：\n\"\"\"\n" + text + "\n\"\"\"\n请按系统要求输出 JSON 数组。";
+      window.JantaiAI.chat([
+        { role: "system", content: AI_SYS },
+        { role: "user", content: user }
+      ], { temperature: 0.2, timeout: 180000 })
+      .then(function (txt) {
+        var items = extractJson(txt);
+        if (!items || !items.length) {
+          msg("AI 没有识别出可标注的空位（模板可能已经是占位符形态，或格式较特殊）。请手动在 Word 里添加 {占位符} 后重新上传。", "err");
+          resetBtn(); return;
+        }
+        // 逐条在 document.xml 中定位替换
+        var okList = [], missList = [];
+        items.forEach(function (it) {
+          if (!it || !it.find || !it.replace || !it.field) return;
+          if (xml.indexOf(it.find) >= 0) {
+            xml = xml.split(it.find).join(it.replace);
+            okList.push(it);
+          } else {
+            missList.push(it);
+          }
+        });
+        if (!okList.length) {
+          msg("AI 返回了 " + items.length + " 条建议，但均未能定位到原文（模板格式较特殊，文字被 Word 拆分存储）。请手动在 Word 里添加 {占位符} 后重新上传。", "err");
+          resetBtn(); return;
+        }
+        // 备份 + 写回
+        if (!state.originalBin) state.originalBin = state.bin;
+        zip.file("word/document.xml", xml);
+        state.bin = zip.generate({ type: "base64", compression: "DEFLATE" });
+        extractTags();                       // 重新提取字段表（新占位符入表）
+        $("#btn-restore").style.display = "";
+        renderAiResult(okList, missList);
+        msg("🤖 AI 已标注 " + okList.length + " 处"
+          + (missList.length ? "；另有 " + missList.length + " 处未能自动定位（见下方列表），可在 Word 手动补上后重新上传" : "")
+          + "。字段表已更新，请核对中文标签后保存。", "ok");
+        resetBtn();
+      })
+      .catch(function (e) {
+        msg("AI 标注失败：" + e.message, "err");
+        resetBtn();
+      });
+    } catch (e) {
+      msg("模板解析失败：" + e.message, "err");
+      resetBtn();
+    }
+    function resetBtn() { btn.disabled = false; btn.textContent = "🤖 AI 自动标注占位符"; }
+  }
+
+  function renderAiResult(okList, missList) {
+    var html = '<div class="pk-taghead">🤖 AI 标注结果（' + okList.length + " 处成功" + (missList.length ? "，" + missList.length + " 处未定位" : "") + "）</div>";
+    html += '<table class="tag-table"><thead><tr><th style="width:120px">占位符</th><th style="width:150px">字段含义</th><th>原文 → 替换后</th></tr></thead><tbody>';
+    okList.forEach(function (it) {
+      html += "<tr><td><code>{" + esc(it.field) + "}</code></td><td>" + esc(it.desc || prettify(it.field)) + "</td>"
+        + '<td style="font-size:12.5px"><s style="color:#999">' + esc(it.find) + '</s><br>→ ' + esc(it.replace) + "</td></tr>";
+    });
+    html += "</tbody></table>";
+    if (missList.length) {
+      html += '<p class="pk-msg" style="color:#b45309;margin:8px 0">⚠️ 以下未能自动定位（Word 可能拆分了文字），请在 Word 中手动处理：</p><table class="tag-table"><tbody>';
+      missList.forEach(function (it) {
+        html += "<tr><td><code>{" + esc(it.field || "?") + "}</code></td><td>" + esc(it.desc || "") + '</td><td style="font-size:12.5px">' + esc((it.find || "").slice(0, 60)) + "</td></tr>";
+      });
+      html += "</tbody></table>";
+    }
+    $("#ai-result").innerHTML = html;
+  }
+
+  $("#btn-restore").addEventListener("click", function () {
+    if (!state.originalBin) return;
+    if (!confirm("还原为最初上传的原始模板？AI 标注的占位符将被撤销。")) return;
+    state.bin = state.originalBin;
+    state.originalBin = null;
+    $("#btn-restore").style.display = "none";
+    $("#ai-result").innerHTML = "";
+    extractTags();
+    msg("已还原原始模板。", "ok");
+  });
 })();
 </script>
 </body>
