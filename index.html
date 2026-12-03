@@ -11,98 +11,136 @@
 </head>
 <body>
 
-<header class="site-header">
-  <div class="header-inner">
+<div class="app">
+
+  <!-- ============ 左侧导航 ============ -->
+  <aside class="sidebar">
     <div class="brand">
-      <h1>⚖️ 吉安律师工作台</h1>
-      <p class="subtitle">Ji'an Lawyer Workbench · 开源 · 数据本地化 · 无需安装</p>
+      <div class="brand-mark">⚖️</div>
+      <div class="brand-text">
+        <b>吉安律师工作台</b>
+        <span>Lawyer Workbench</span>
+      </div>
     </div>
+
+    <nav class="nav">
+      <div class="nav-group">工作台</div>
+      <a class="nav-item" href="#nav" data-tab="nav"><i>🧭</i><span>常用网站</span></a>
+      <a class="nav-item" href="#contacts" data-tab="contacts"><i>📒</i><span>便携通讯录</span></a>
+      <a class="nav-item" href="#schedule" data-tab="schedule"><i>📅</i><span>开庭时间表</span><em id="nav-badge-schedule" class="nav-badge hidden"></em></a>
+      <div class="nav-group">办案</div>
+      <a class="nav-item" href="#delegate" data-tab="delegate"><i>📄</i><span>委托手续</span></a>
+      <div class="nav-group">知识库</div>
+      <a class="nav-item" href="#xingshi" data-tab="xingshi"><i>⚖️</i><span>刑事资料库</span></a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="sf-line">🔒 数据仅存本机</div>
+      <div class="sf-line dim">开源 · 离线可用</div>
+    </div>
+  </aside>
+
+  <!-- ============ 主工作区 ============ -->
+  <div class="main">
+
+    <header class="topbar">
+      <button class="menu-btn" id="menu-btn" aria-label="菜单">☰</button>
+      <div class="tb-title">
+        <h1 id="tb-page-title">常用网站</h1>
+        <p id="tb-page-desc">吉安律师日常办案常用入口</p>
+      </div>
+      <div class="tb-side">
+        <span class="tb-badge">🔒 本机运行 · 不上传</span>
+      </div>
+    </header>
+
+    <main class="container">
+
+      <!-- ============ Tab 1：常用网站 ============ -->
+      <section id="tab-nav" class="tab-panel">
+        <div class="toolbar">
+          <input type="search" id="link-search" class="search-input" placeholder="搜索网站名称或功能说明…">
+          <button id="btn-add-link" class="btn">＋ 添加网址</button>
+        </div>
+        <p class="hint">自定义网址只保存在你自己的浏览器（localStorage），换电脑不会跟走；下方内置网址由维护者统一更新。</p>
+        <div id="links-container"></div>
+      </section>
+
+      <!-- ============ Tab 2：便携通讯录 ============ -->
+      <section id="tab-contacts" class="tab-panel hidden">
+        <div class="toolbar">
+          <input type="search" id="contact-search" class="search-input" placeholder="搜索单位 / 姓名 / 地址 / 电话…">
+        </div>
+        <div class="chips" id="contact-chips">
+          <button class="chip active" data-type="all">全部</button>
+          <button class="chip" data-type="court">法院</button>
+          <button class="chip" data-type="procuratorate">检察院</button>
+          <button class="chip" data-type="police">公安</button>
+          <button class="chip" data-type="judge">法官座机</button>
+          <button class="chip" data-type="detention">看守所</button>
+          <button class="chip" data-type="prison">监狱</button>
+          <button class="chip" data-type="lawyer">律师</button>
+          <button class="chip" data-type="forensic">司法鉴定</button>
+          <button class="chip" data-type="notary">公证处</button>
+          <button class="chip" data-type="arbitration">仲裁委</button>
+        </div>
+        <p class="privacy-banner">🔒 法官座机、律师手机号等来自群内共享的内部数据仅供执业联络使用，请勿外传、请勿用于营销。</p>
+        <div id="contacts-container" class="contacts-grid"></div>
+        <p id="contacts-empty" class="empty hidden">没有匹配的联系人。数据待补充——可通过 data 目录下的数据文件持续录入。</p>
+      </section>
+
+      <!-- ============ Tab 3：开庭时间表 ============ -->
+      <section id="tab-schedule" class="tab-panel hidden">
+        <div class="toolbar">
+          <input type="search" id="schedule-search" class="search-input" placeholder="按案件 / 法院 / 法官筛选…">
+          <button id="btn-toggle-form" class="btn btn-primary">＋ 添加开庭</button>
+        </div>
+
+        <form id="schedule-form" class="schedule-form card hidden">
+          <h3 id="form-title">添加开庭记录</h3>
+          <div class="form-grid">
+            <label>案件名称 <em>*</em><input type="text" id="f-case" required placeholder="如：张三涉嫌诈骗罪"></label>
+            <label>开庭日期 <em>*</em><input type="date" id="f-date" required></label>
+            <label>开庭时间 <input type="time" id="f-time" placeholder="09:00"></label>
+            <label>法院 / 地点 <input type="text" id="f-court" placeholder="如：吉州区人民法院"></label>
+            <label>法庭 / 羁押室 <input type="text" id="f-room" placeholder="如：第三审判庭"></label>
+            <label>法官 / 承办人 <input type="text" id="f-judge" placeholder="如：李法官"></label>
+            <label>委托人 <input type="text" id="f-client" placeholder="我方当事人"></label>
+            <label class="full">备注 <input type="text" id="f-note" placeholder="如：带身份证、判决可能宣告…"></label>
+          </div>
+          <div class="form-actions">
+            <input type="hidden" id="f-id">
+            <button type="submit" class="btn btn-primary">保存</button>
+            <button type="button" id="btn-cancel-form" class="btn">取消</button>
+          </div>
+        </form>
+
+        <div id="schedule-container"></div>
+        <p id="schedule-empty" class="empty hidden">还没有开庭记录。点右上角「＋ 添加开庭」录入第一条。</p>
+      </section>
+
+      <!-- ============ Tab 4：委托手续生成 ============ -->
+      <section id="tab-delegate" class="tab-panel hidden">
+        <div id="delegate-main"></div>
+      </section>
+
+      <!-- ============ Tab 5：刑事资料库 ============ -->
+      <section id="tab-xingshi" class="tab-panel hidden">
+        <div id="xingshi-main"></div>
+      </section>
+
+    </main>
   </div>
-  <nav class="tabs" id="main-tabs">
-    <a href="#nav" data-tab="nav">🧭 常用网站</a>
-    <a href="#contacts" data-tab="contacts">📒 便携通讯录</a>
-    <a href="#schedule" data-tab="schedule">📅 开庭时间表</a>
-    <a href="#delegate" data-tab="delegate">📄 委托手续</a>
-    <a href="#xingshi" data-tab="xingshi">⚖️ 刑事资料库</a>
-  </nav>
-</header>
+</div>
 
-<main class="container">
-
-  <!-- ============ Tab 1：常用网站 ============ -->
-  <section id="tab-nav" class="tab-panel">
-    <div class="toolbar">
-      <input type="search" id="link-search" class="search-input" placeholder="🔍 搜索网站名称或功能说明…">
-      <button id="btn-add-link" class="btn btn-primary">＋ 添加网址</button>
-    </div>
-    <p class="hint">自定义网址只保存在你自己的浏览器（localStorage），换电脑不会跟走；下方内置网址由维护者统一更新。</p>
-    <div id="links-container"></div>
-  </section>
-
-  <!-- ============ Tab 2：便携通讯录 ============ -->
-  <section id="tab-contacts" class="tab-panel hidden">
-    <div class="toolbar">
-      <input type="search" id="contact-search" class="search-input" placeholder="🔍 搜索单位 / 姓名 / 地址 / 电话…">
-    </div>
-    <div class="chips" id="contact-chips">
-      <button class="chip active" data-type="all">全部</button>
-      <button class="chip" data-type="court">法院</button>
-      <button class="chip" data-type="procuratorate">检察院</button>
-      <button class="chip" data-type="police">公安</button>
-      <button class="chip" data-type="judge">法官座机</button>
-      <button class="chip" data-type="detention">看守所</button>
-      <button class="chip" data-type="prison">监狱</button>
-      <button class="chip" data-type="lawyer">律师</button>
-      <button class="chip" data-type="forensic">司法鉴定</button>
-      <button class="chip" data-type="notary">公证处</button>
-      <button class="chip" data-type="arbitration">仲裁委</button>
-    </div>
-    <p class="privacy-banner">🔒 法官座机、律师手机等来自群内共享的内部数据仅供执业联络使用，请勿外传、请勿用于营销。</p>
-    <div id="contacts-container" class="contacts-grid"></div>
-    <p id="contacts-empty" class="empty hidden">没有匹配的联系人。数据待补充——可通过 data 目录下的数据文件持续录入。</p>
-  </section>
-
-  <!-- ============ Tab 3：开庭时间表 ============ -->
-  <section id="tab-schedule" class="tab-panel hidden">
-    <div class="toolbar">
-      <input type="search" id="schedule-search" class="search-input" placeholder="🔍 按案件 / 法院 / 法官筛选…">
-      <button id="btn-toggle-form" class="btn btn-primary">＋ 添加开庭</button>
-    </div>
-
-    <form id="schedule-form" class="schedule-form card hidden">
-      <h3 id="form-title">添加开庭记录</h3>
-      <div class="form-grid">
-        <label>案件名称 <em>*</em><input type="text" id="f-case" required placeholder="如：张三涉嫌诈骗罪"></label>
-        <label>开庭日期 <em>*</em><input type="date" id="f-date" required></label>
-        <label>开庭时间 <input type="time" id="f-time" placeholder="09:00"></label>
-        <label>法院 / 地点 <input type="text" id="f-court" placeholder="如：吉州区人民法院"></label>
-        <label>法庭 / 羁押室 <input type="text" id="f-room" placeholder="如：第三审判庭"></label>
-        <label>法官 / 承办人 <input type="text" id="f-judge" placeholder="如：李法官"></label>
-        <label>委托人 <input type="text" id="f-client" placeholder="我方当事人"></label>
-        <label class="full">备注 <input type="text" id="f-note" placeholder="如：带身份证、判决可能宣告…"></label>
-      </div>
-      <div class="form-actions">
-        <input type="hidden" id="f-id">
-        <button type="submit" class="btn btn-primary">保存</button>
-        <button type="button" id="btn-cancel-form" class="btn">取消</button>
-      </div>
-    </form>
-
-    <div id="schedule-container"></div>
-    <p id="schedule-empty" class="empty hidden">还没有开庭记录。点右上角「＋ 添加开庭」录入第一条。</p>
-  </section>
-
-  <!-- ============ Tab 4：委托手续生成 ============ -->
-  <section id="tab-delegate" class="tab-panel hidden">
-    <div id="delegate-main"></div>
-  </section>
-
-  <!-- ============ Tab 5：刑事资料库 ============ -->
-  <section id="tab-xingshi" class="tab-panel hidden">
-    <div id="xingshi-main"></div>
-  </section>
-
-</main>
+<!-- 移动端底部导航 -->
+<nav class="bottom-nav" id="bottom-nav">
+  <a href="#nav" data-tab="nav"><i>🧭</i><span>网站</span></a>
+  <a href="#contacts" data-tab="contacts"><i>📒</i><span>通讯录</span></a>
+  <a href="#schedule" data-tab="schedule"><i>📅</i><span>开庭</span></a>
+  <a href="#delegate" data-tab="delegate"><i>📄</i><span>委托</span></a>
+  <a href="#xingshi" data-tab="xingshi"><i>⚖️</i><span>刑事</span></a>
+</nav>
 
 <!-- 委托手续生成结果弹窗 -->
 <dialog id="dlg-delegate" class="dlg">
@@ -113,11 +151,6 @@
   </div>
   <div class="dlg-btns" id="dlg-btns"></div>
 </dialog>
-
-<footer class="site-footer">
-  <p>吉安律师工作台 · 开源项目 · 数据仅存本地浏览器，不上传任何服务器</p>
-  <p class="footer-sub">内置网址与公开通讯录由维护者核实更新；敏感通讯录数据不入公开仓库。</p>
-</footer>
 
 <!-- 数据文件：links.js / contacts-public.js 为公开数据；contacts-private.js 为内部敏感数据（可选，不存在时自动忽略） -->
 <script src="data/links.js"></script>

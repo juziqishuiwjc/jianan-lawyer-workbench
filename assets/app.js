@@ -29,17 +29,30 @@
    * Tab 路由（hash 方式，刷新 / 分享链接均保持）
    * ============================================================ */
   var TABS = ["nav", "contacts", "schedule", "delegate", "xingshi"];
+  var TAB_META = {
+    nav:       { title: "常用网站", desc: "吉安律师日常办案常用入口（25 个实测可达）" },
+    contacts:  { title: "便携通讯录", desc: "法院 / 检察院 / 公安 / 法官座机 / 看守所 / 鉴定 / 公证" },
+    schedule:  { title: "开庭时间表", desc: "数据只存本机浏览器；到期自动倒计时" },
+    delegate:  { title: "委托手续", desc: "律所官方模板：四类型一键生成 + 会见介绍信 + 立案登记表" },
+    xingshi:   { title: "刑事资料库", desc: "146 份法规全文检索 + 首次会见提纲生成" }
+  };
 
   function switchTab(tab) {
     if (TABS.indexOf(tab) < 0) tab = "nav";
     $$(".tab-panel").forEach(function (p) { p.classList.add("hidden"); });
     $("#tab-" + tab).classList.remove("hidden");
-    $$("#main-tabs a").forEach(function (a) {
+    $$(".nav-item, .bottom-nav a").forEach(function (a) {
       a.classList.toggle("active", a.dataset.tab === tab);
     });
+    // 顶栏联动
+    var meta = TAB_META[tab] || {};
+    var t = $("#tb-page-title"), d = $("#tb-page-desc");
+    if (t) t.textContent = meta.title || "吉安律师工作台";
+    if (d) d.textContent = meta.desc || "";
     if (location.hash !== "#" + tab) {
       history.replaceState(null, "", "#" + tab);
     }
+    document.body.classList.remove("sidebar-open");
     // 委托手续 / 刑事资料库模块按需初始化（数据懒加载）
     if (tab === "delegate" && window.JantaiDelegate) {
       window.JantaiDelegate.onShow();
@@ -419,6 +432,8 @@
         if (item) fillForm(item);
       });
     });
+
+    updateScheduleBadge();
   }
 
   function fillForm(h) {
@@ -505,14 +520,31 @@
   /* ============================================================
    * 初始化
    * ============================================================ */
+  function updateScheduleBadge() {
+    var badge = $("#nav-badge-schedule");
+    if (!badge) return;
+    var list = store.get(LS_SCHEDULE, []);
+    var today = todayStr();
+    var upcoming = list.filter(function (h) { return h.date >= today; }).length;
+    badge.textContent = upcoming || "";
+    badge.classList.toggle("hidden", !upcoming);
+  }
+
   function init() {
     window.addEventListener("hashchange", routeFromHash);
 
-    $$("#main-tabs a").forEach(function (a) {
+    $$(".nav-item, .bottom-nav a").forEach(function (a) {
       a.addEventListener("click", function () {
         switchTab(a.dataset.tab);
       });
     });
+
+    var menuBtn = $("#menu-btn");
+    if (menuBtn) {
+      menuBtn.addEventListener("click", function () {
+        document.body.classList.toggle("sidebar-open");
+      });
+    }
 
     bindLinksUI();
     bindContactsUI();
@@ -522,6 +554,7 @@
     renderContacts();
     renderSchedule();
     routeFromHash();
+    updateScheduleBadge();
 
     // 开庭提醒：进入页面时提示今天与 3 天内的开庭
     try {
