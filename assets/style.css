@@ -606,6 +606,62 @@ dialog.dlg h3 { padding: 16px 20px; font-size: 17px; border-bottom: 1px solid va
 .dlg-tip { margin-top: 10px; font-size: 13px; color: var(--ink-soft); }
 .dlg-btns { padding: 12px 20px; border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 
+/* ---------------- 刑事资料库（M3） ---------------- */
+.xs-layout { display: grid; grid-template-columns: 240px 1fr; gap: 14px; align-items: start; }
+.xs-cats h3, .xs-files h3, .xs-view h3 {
+  font-size: 15px; color: var(--blue-800); padding: 11px 16px;
+  background: #f6f9fd; border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 8px;
+}
+.xs-cats h3 .hint, .xs-files h3 .hint { font-size: 12px; color: var(--ink-soft); font-weight: 400; }
+.xs-cat-list { padding: 8px 10px 12px; max-height: 74vh; overflow: auto; }
+.xs-cat { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 8px; cursor: pointer; font-size: 13.5px; color: #3b4a5e; }
+.xs-cat:hover { background: var(--blue-100); }
+.xs-cat.on { background: var(--blue-800); color: #fff; font-weight: 600; }
+.xs-cat b { margin-left: auto; font-size: 11px; opacity: .75; font-weight: 400; }
+.xs-cat.on b { opacity: .9; }
+.xs-local { font-size: 10px; background: var(--gold); color: #fff; border-radius: 4px; padding: 0 5px; }
+
+.xs-file-list { padding: 8px 10px 14px; }
+.xs-file { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13.5px; border-bottom: 1px dashed #edf1f7; }
+.xs-file:hover { background: var(--blue-100); }
+.xs-file b { flex: 1; font-weight: 500; color: #2c3e50; line-height: 1.45; }
+.xs-file .xs-kb { font-size: 11px; color: #b0b7c3; white-space: nowrap; }
+.xs-stub { font-size: 10.5px; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 4px; padding: 0 6px; white-space: nowrap; }
+.xs-cat-tag { font-size: 11px; color: var(--blue-700); background: var(--blue-100); border-radius: 4px; padding: 0 6px; white-space: nowrap; }
+.xs-snip { display: block; font-size: 12px; color: var(--ink-soft); flex-basis: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xs-file { flex-wrap: wrap; }
+.xs-hintline { font-size: 12.5px; color: var(--ink-soft); padding: 8px 10px; }
+.xs-ft-mode { padding: 8px 16px 0; font-size: 12.5px; color: var(--ink-soft); }
+.xs-ft-mode label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+
+.xs-view h3 { flex-wrap: wrap; }
+.xs-article { padding: 16px 20px 24px; max-height: 76vh; overflow: auto; line-height: 1.85; font-size: 14px; }
+.xs-article h1 { font-size: 20px; margin: 14px 0 10px; color: var(--blue-800); }
+.xs-article h2 { font-size: 17px; margin: 16px 0 8px; }
+.xs-article h3 { font-size: 15px; margin: 12px 0 6px; background: none; padding: 0; border: none; }
+.xs-article blockquote { border-left: 3px solid var(--gold); background: #fdfbf3; margin: 10px 0; padding: 8px 14px; color: #5b4a12; }
+.xs-article blockquote p { margin: 2px 0; font-size: 13px; }
+.xs-article table { border-collapse: collapse; margin: 10px 0; }
+.xs-article td { border: 1px solid var(--line); padding: 6px 12px; font-size: 13px; }
+.xs-article ul { padding-left: 22px; }
+.xs-article li { margin: 4px 0; }
+.xs-article p { margin: 6px 0; }
+
+.xs-notice { padding: 6px 16px 14px; padding-left: 34px; }
+.xs-notice li { margin: 10px 0; line-height: 1.7; }
+
+#m-out .card { padding: 16px 20px; }
+#m-preview { line-height: 1.8; }
+#m-preview h1 { font-size: 20px; color: var(--blue-800); }
+#m-preview h2 { font-size: 16px; border-left: 4px solid var(--gold); padding-left: 10px; margin-top: 22px; }
+#m-preview h3 { font-size: 14.5px; margin-top: 14px; }
+#m-preview blockquote { border-left: 3px solid var(--gold); background: #fdfbf3; margin: 8px 0; padding: 6px 12px; font-size: 13px; color: #5b4a12; }
+#m-preview table { border-collapse: collapse; }
+#m-preview td { border: 1px solid var(--line); padding: 6px 12px; font-size: 13.5px; }
+#m-preview ul { padding-left: 22px; }
+#m-preview li { margin: 5px 0; }
+
 /* ---------------- 响应式 ---------------- */
 @media (max-width: 640px) {
   .header-inner { padding: 14px 16px 6px; }
@@ -625,4 +681,7 @@ dialog.dlg h3 { padding: 16px 20px; font-size: 17px; border-bottom: 1px solid va
   .frow input[type=text], .frow select { flex-basis: 100%; }
   .dg-footer { flex-direction: column; align-items: stretch; }
   .dg-footer .status { flex: none; }
+  /* 刑事资料库适配 */
+  .xs-layout { grid-template-columns: 1fr; }
+  .xs-cat-list { max-height: 40vh; }
 }

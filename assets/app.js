@@ -28,7 +28,7 @@
   /* ============================================================
    * Tab 路由（hash 方式，刷新 / 分享链接均保持）
    * ============================================================ */
-  var TABS = ["nav", "contacts", "schedule", "delegate"];
+  var TABS = ["nav", "contacts", "schedule", "delegate", "xingshi"];
 
   function switchTab(tab) {
     if (TABS.indexOf(tab) < 0) tab = "nav";
@@ -40,9 +40,12 @@
     if (location.hash !== "#" + tab) {
       history.replaceState(null, "", "#" + tab);
     }
-    // 委托手续模块按需初始化（vendor/模板数据懒加载）
+    // 委托手续 / 刑事资料库模块按需初始化（数据懒加载）
     if (tab === "delegate" && window.JantaiDelegate) {
       window.JantaiDelegate.onShow();
+    }
+    if (tab === "xingshi" && window.JantaiXingshi) {
+      window.JantaiXingshi.onShow();
     }
   }
 

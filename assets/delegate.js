@@ -651,6 +651,10 @@
   }
 
   /* ================= 对外接口 ================= */
+  function useCriminal() {
+    S.type = "criminal"; activeCustom = null;
+    if (inited) { render(); save(); }
+  }
   function onShow() {
     if (!inited) {
       inited = true;
@@ -663,5 +667,5 @@
     }
   }
 
-  window.JantaiDelegate = { onShow: onShow };
+  window.JantaiDelegate = { onShow: onShow, useCriminal: useCriminal };
 })();
