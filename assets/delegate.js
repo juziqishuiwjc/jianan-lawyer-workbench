@@ -2,7 +2,7 @@
  * ============================================================
  * 吉安律师工作台 · 委托手续一键生成（通用模板版）
  *
- * 依据江西吉泰律所官方通用模板（6 份）重构：
+ * 依据律所官方通用模板（6 份）去标识通用化重构（{FIRM} 律所全称 / {FIRMSHORT} 律所简称，律师自填）：
  *   jt-criminal 刑事辩护手续  jt-civil 民事诉讼手续
  *   jt-arbit 商事仲裁手续     jt-labor 劳动仲裁手续
  *   jt-meet 看守所会见介绍信  jt-reg 立案登记表
@@ -91,8 +91,10 @@
     base: [
       { k: "year", t: "YY", l: "年份", d: String(new Date().getFullYear()), lock: 1 },
       { k: "caseNo", t: "NO", l: "案号序号", d: "", lock: 1, ph: "如 1012" },
-      { k: "lawyer", t: "LS", l: "承办律师", d: "王吉成", lock: 1 },
-      { k: "lawyerTel", t: "TEL", l: "律师电话", d: "18307965661（王）", lock: 1 },
+      { k: "lawyer", t: "LS", l: "承办律师", d: "", lock: 1 },
+      { k: "lawyerTel", t: "TEL", l: "律师电话", d: "", lock: 1 },
+      { k: "firm", t: "FIRM", l: "律师事务所（全称）", d: "", lock: 1, ph: "如 江西XX律师事务所" },
+      { k: "firmShort", t: "FIRMSHORT", l: "律所简称（案号代字/落款）", d: "", ph: "如 吉泰 / 盈科" },
       { k: "clientName", t: "CLT", l: "委托人", d: "", lock: 1 },
       { k: "clientTel", t: "CT_TEL", l: "委托人电话", d: "", lock: 1, ph: "必填" },
       { k: "clientAddr", t: "ADDR", l: "委托人住址", d: "", lock: 1, ph: "必填（冲突审查表用）" }
@@ -225,6 +227,9 @@
     html += '<span style="flex:1"></span>'
       + '<a class="btn btn-sm" href="pack-template.html" target="_blank">🔧 模板工坊</a>'
       + "</div>";
+    html += '<p class="hint" style="margin:0 0 14px">✏️ <b>首次使用先填「律师事务所（全称）」和「律所简称」</b>（填一次自动记住，之后所有文书自动带出）。'
+      + '律所代字用于案号（如简称填「吉泰」→ 案号显示〔2026〕吉泰律刑字第…号）。'
+      + '📄 <b>贵所有自己的模板？</b>点右上角「🔧 模板工坊」上传：把 Word 模板里要填写的地方改成 {占位符}（或上传后直接页内填空），打包后存本机即用，不影响他人。</p>';
 
     var customs = getCustoms();
     if (customs.length) {
@@ -259,7 +264,7 @@
         });
         html += '</div><div class="dg-actions" style="padding:10px 16px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">'
           + '<button class="btn btn-primary" id="btn-gen-custom">生成文档</button>'
-          + '<button class="btn" data-use-tpl="">返回吉泰模板</button>'
+          + '<button class="btn" data-use-tpl="">返回通用模板</button>'
           + '<span class="status" id="dg-status">填写后生成；必填项不能为空</span>'
           + "</div></div>";
         main.innerHTML = html;
@@ -406,7 +411,7 @@
     var btnReset = $("#btn-reset-case", main);
     if (btnReset) btnReset.addEventListener("click", function () {
       if (!confirm("清空案件信息？（律师、电话等本所信息保留）")) return;
-      var keep = ["year", "lawyer", "lawyerTel"];
+      var keep = ["year", "lawyer", "lawyerTel", "firm", "firmShort"];
       for (var g in FIELDS) FIELDS[g].forEach(function (f) {
         if (keep.indexOf(f.k) < 0) S.val[f.k] = f.d || "";
       });
@@ -470,7 +475,8 @@
     /* reg 联动字段 */
     var reg = { REG_DATE: v.REG_DATE, STAGE: v.STAGE, TARGET: v.TARGET, DEPT: v.DEPT,
                 SRC: v.SRC, MAIN: v.MAIN, CO: v.CO, AUX: v.AUX, NOTE: v.NOTE,
-                YY: v.YY, WZI: v.WZI, NO: v.NO, CLT: v.CLT, CT_TEL: v.CT_TEL };
+                YY: v.YY, WZI: v.WZI, NO: v.NO, CLT: v.CLT, CT_TEL: v.CT_TEL,
+                FIRM: v.FIRM, FIRMSHORT: v.FIRMSHORT };
     if (S.type === "criminal") {
       reg.CAUSE = (v.SUS + " " + rawChg.replace(/罪$/, "")).trim();
       reg.ORG = normOrg(v.ORG);
@@ -564,7 +570,7 @@
         else download(files[0].name, files[0].data);
 
         HIST.unshift({ ts: Date.now(), type: S.type, label: label,
-                       no: "[" + (S.val.year || "") + "]吉泰律" + TYPE_WZI[S.type] + "字第" + (S.val.caseNo || "") + "号",
+                       no: "[" + (S.val.year || "") + "]" + (S.val.firmShort || "") + "律" + TYPE_WZI[S.type] + "字第" + (S.val.caseNo || "") + "号",
                        snap: { type: S.type, val: S.val, dirty: dirty } });
         HIST = HIST.slice(0, 20); saveHist();
 
