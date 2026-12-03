@@ -199,6 +199,7 @@
       + "</div>"
       + '<div id="m-out" class="hidden" style="padding:0 16px 18px">'
       + '<div class="dg-footer" style="position:static;margin:0 0 12px">'
+      + '<button class="btn btn-primary" id="m-word">⬇ 导出 Word（.docx）</button>'
       + '<button class="btn" id="m-dl">⬇ 下载 .md</button>'
       + '<button class="btn" id="m-print">🖨 打印 / 存 PDF</button>'
       + "</div>"
@@ -271,6 +272,12 @@
 
     var gen = $("#m-gen", main);
     if (gen) gen.addEventListener("click", generateMeet);
+    var wrd = $("#m-word", main);
+    if (wrd) wrd.addEventListener("click", function () {
+      if (!lastOutline.md) return;
+      if (!window.JantaiDocx) { alert("Word 导出组件未加载（assets/docx-export.js）"); return; }
+      window.JantaiDocx.exportMd(lastOutline.md, "首次会见提纲_" + sanitize(lastOutline.name) + ".docx");
+    });
     var dl = $("#m-dl", main);
     if (dl) dl.addEventListener("click", function () {
       var blob = new Blob([lastOutline.md], { type: "text/markdown" });
@@ -570,5 +577,9 @@
       render();
     }
   }
-  window.JantaiXingshi = { onShow: onShow };
+  window.JantaiXingshi = {
+    onShow: onShow,
+    openMeet: function () { MODE = "meet"; onShow(); },
+    openNotice: function () { MODE = "notice"; onShow(); }
+  };
 })();

@@ -39,7 +39,9 @@ jianlvshigzt/
 │   ├── style.css               # 全部自定义样式（Pico 之上叠加；无外部字体）
 │   ├── app.js                  # ① Tab 路由 ② 常用网站 ③ 通讯录（公开+私有合并）④ 开庭时间表
 │   ├── delegate.js             # 委托手续模块：四类型表单 / docx 渲染 / 智能带出 / 生成历史
-│   ├── xingshi.js              # 刑事资料库模块：分类浏览 / 全文检索 / 会见提纲生成
+│   ├── xingshi.js              # 刑事资料库模块：分类浏览 / 全文检索 / 会见提纲生成（含 Word 导出）
+│   ├── tools.js                # 🧰 律师工具模块：四大条线（刑事/民商事/行政/非诉）+ 8 个工具
+│   ├── docx-export.js          # 通用 Word 导出引擎：pizzip 前端组 OOXML（exportMd / exportDoc）
 │   └── vendor/                 # 第三方库本地化（离线可用，禁止换成 CDN）
 │       ├── pico.min.css        # Pico CSS v2（UI 基座）
 │       ├── docxtemplater.js    # docx 模板渲染
@@ -49,6 +51,7 @@ jianlvshigzt/
 │   ├── contacts-public.js      # 公开机构通讯录（86 条：法院/检察院/公安/看守所/仲裁/鉴定等）
 │   ├── contacts-private.example.js  # 敏感数据格式示例（假数据，公开）
 │   ├── contacts-private.js     # 敏感通讯录 323 条（🚫 不入库，本机才有）
+│   ├── tools-data.js           # 🧰 律师工具数据（期限表/诉讼费档位/清单/37天速查，条文经北大法宝核对）
 │   ├── templates/              # 吉泰律所 docx 模板 base64 化（6 份，公开）
 │   │   ├── jt-criminal.docx.js # 刑事辩护手续
 │   │   ├── jt-civil.docx.js    # 民事诉讼手续
@@ -123,7 +126,8 @@ jianlvshigzt/
 - [x] M2 委托手续一键生成（律所官方 6 模板 + 模板工坊）
 - [x] M3 刑事资料库（146 份法规 28 类 + 会见提纲生成器）
 - [x] M4 微信群通讯录数据管线（第一批已跑通；后续批次按「登台账 → OCR → 比对 → 人工终审」继续）
-- 待办方向：监狱/公证处数据补全（现 2 条）、其余县市法官座机批次录入、其余律协分会数据。
+- [x] M5 律师工具页（2026-12-04：刑事/民商事/行政/非诉四大条线 8 个工具，产出直接导出 Word；条文经北大法宝核对；新增 `assets/tools.js`、`assets/docx-export.js`、`data/tools-data.js`）
+- 待办方向：监狱/公证处数据补全（现 2 条）、其余县市法官座机批次录入、其余律协分会数据、工具页第二波（律师函骨架 / 保全申请书骨架等）。
 
 ---
 
