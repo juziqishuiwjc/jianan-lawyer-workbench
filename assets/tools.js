@@ -817,31 +817,26 @@
     var contacts = (window.CONTACTS_PUBLIC || []).concat(window.CONTACTS_PRIVATE || []);
 
     var html = '<div class="card dg-form-card"><h3>🧭 看守所导航 · 吉安市及各县</h3><div class="fields" style="padding-bottom:6px">'
-      + '<p class="hint" style="margin:4px 0 10px">点击「高德导航」直达；「复制坐标」可粘贴到任意导航 App。手机自动唤起高德，电脑打开网页版。</p>';
+      + '<p class="hint" style="margin:4px 0 10px">手机点开自动唤起地图 App 导航，电脑打开网页版。</p>';
 
-    D.forEach(function (k, i) {
+        D.forEach(function (k, i) {
       var tel = contacts.filter(function (c) {
-        return c.type === "detention" && (c.name === k.match || c.name.indexOf(k.name) > -1);
+        return c.type === 'detention' && (c.name === k.match || c.name.indexOf(k.name) > -1);
       })[0];
-      var phone = tel && tel.phone ? tel.phone : "";
-      var hasCoord = k.lat && k.lng;
-      var searchKw = k.kw || k.match || k.name;
-      var navHref = hasCoord ? amapNavUrl(k.lng, k.lat, k.name)
-                             : amapSearchUrl(searchKw, "吉安");
+      var phone = tel && tel.phone ? tel.phone : '';
+      var kw = k.kw || k.match || k.name;
+      var navHref = (k.lat && k.lng) ? amapNavUrl(k.lng, k.lat, k.name) : amapSearchUrl(kw, '吉安');
+      var baiduHref = (k.lat && k.lng) ? baiduNavUrl(k.lat, k.lng, k.name) : baiduSearchUrl(kw, '吉安');
       html += '<div class="frow" style="align-items:flex-start;gap:8px;padding:10px 0">'
         + '<div style="flex:1;min-width:0">'
-        +   '<div style="font-weight:700;font-size:14.5px">' + esc(k.name) + "</div>"
-        +   '<div style="font-size:12.5px;color:#666;margin-top:2px">' + esc(k.area) + " · " + esc(k.addr)
-        +     (phone ? ' · <a href="tel:' + esc(phone) + '" style="color:#1d4ed8;font-weight:700;text-decoration:none">' + esc(phone) + "</a>" : "") + "</div>"
-        + "</div>"
+        +   '<div style="font-weight:700;font-size:14.5px">' + esc(k.name) + '</div>'
+        +   '<div style="font-size:12.5px;color:#666;margin-top:2px">' + esc(k.area) + ' · ' + esc(k.addr)
+        +     (phone ? ' · <a href="tel:' + esc(phone) + '" style="color:#1d4ed8;font-weight:700;text-decoration:none">' + esc(phone) + '</a>' : '') + '</div>'
+        + '</div>'
         + '<div style="display:flex;gap:5px;align-items:center;flex:none">'
-        +   (hasCoord
-            ? '<a class="btn btn-primary btn-sm" href="' + navHref + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">🅰️ 高德导航</a>'
-              + '<a class="btn btn-sm" href="' + baiduNavUrl(k.lat, k.lng, k.name) + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">🅱️ 百度导航</a>'
-            : '<a class="btn btn-primary btn-sm" href="' + navHref + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">🅰️ 高德搜索</a>'
-              + '<a class="btn btn-sm" href="' + baiduSearchUrl(searchKw, "吉安") + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">🅱️ 百度搜索</a>')
-        +   (hasCoord ? '<button class="btn btn-sm kss-copy" data-coord="' + k.lng + "," + k.lat + '">📍 复制坐标</button>' : "")
-        + "</div></div>";
+        +   '<a class="btn btn-primary btn-sm" href="' + navHref + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">高德</a>'
+        +   '<a class="btn btn-sm" href="' + baiduHref + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">百度</a>'
+        + '</div></div>';
     });
     html += "</div></div>";
     return html;
@@ -912,21 +907,6 @@
     if (pr) pr.addEventListener("click", function () {
       if (current) window.JantaiDocx.printDoc(current.doc);
     });
-    /* 看守所坐标复制 */
-    $$(".kss-copy", main).forEach(function (b) {
-      b.addEventListener("click", function () {
-        var txt = b.dataset.coord;
-        var done = function () { b.textContent = "✓ 已复制"; setTimeout(function () { b.textContent = "📍 复制坐标"; }, 1200); };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(txt).then(done, function () { done(); });
-        } else {
-          var ta = document.createElement("textarea");
-          ta.value = txt; document.body.appendChild(ta); ta.select();
-          try { document.execCommand("copy"); } catch (e) {}
-          document.body.removeChild(ta); done();
-        }
-      });
-    });
   }
 
   function curToolById(id) {
@@ -947,8 +927,8 @@
     }, 120);
   }
 
-  /* ================= 对外 ================= */
   window.JantaiTools = {
     onShow: function () { ensureData(render); }
   };
 })();
+
