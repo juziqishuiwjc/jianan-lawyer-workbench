@@ -803,6 +803,14 @@
     return "https://uri.amap.com/search?keyword=" + encodeURIComponent(kw) +
       "&city=" + encodeURIComponent(city || "吉安") + "&src=jantai";
   }
+  function baiduNavUrl(lat, lng, name) {
+    return "https://api.map.baidu.com/direction?destination=latlng:" + lat + "," + lng +
+      "%7C" + encodeURIComponent(name) + "&coord_type=gcj02&mode=driving&output=html&src=jantai";
+  }
+  function baiduSearchUrl(kw, city) {
+    return "https://map.baidu.com/mobile/websearch?query=" + encodeURIComponent(kw) +
+      "&city=" + encodeURIComponent(city || "吉安") + "&src=jantai";
+  }
 
   function renderKssNav() {
     var D = (window.TOOLS_DATA && window.TOOLS_DATA.KSS_NAV) || [];
@@ -827,7 +835,11 @@
         +     (phone ? ' · <a href="tel:' + esc(phone) + '" style="color:#1d4ed8;font-weight:700;text-decoration:none">' + esc(phone) + "</a>" : "") + "</div>"
         + "</div>"
         + '<div style="display:flex;gap:5px;align-items:center;flex:none">'
-        +   '<a class="btn btn-primary btn-sm" href="' + navHref + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">' + (hasCoord ? "🧭 高德导航" : "🔍 高德搜索") + "</a>"
+        +   (hasCoord
+            ? '<a class="btn btn-primary btn-sm" href="' + navHref + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">🅰️ 高德导航</a>'
+              + '<a class="btn btn-sm" href="' + baiduNavUrl(k.lat, k.lng, k.name) + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">🅱️ 百度导航</a>'
+            : '<a class="btn btn-primary btn-sm" href="' + navHref + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">🅰️ 高德搜索</a>'
+              + '<a class="btn btn-sm" href="' + baiduSearchUrl(searchKw, "吉安") + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">🅱️ 百度搜索</a>')
         +   (hasCoord ? '<button class="btn btn-sm kss-copy" data-coord="' + k.lng + "," + k.lat + '">📍 复制坐标</button>' : "")
         + "</div></div>";
     });
