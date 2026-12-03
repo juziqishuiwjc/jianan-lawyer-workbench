@@ -1,0 +1,7 @@
+# ===== 隐私红线：敏感数据永不入库 =====
+# 法官座机 / 律师手机号等内部通讯录数据
+data/contacts-private.js
+
+# 系统文件
+Thumbs.db
+.DS_Store
