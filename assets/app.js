@@ -28,7 +28,7 @@
   /* ============================================================
    * Tab 路由（hash 方式，刷新 / 分享链接均保持）
    * ============================================================ */
-  var TABS = ["tools", "delegate", "sftb", "nav", "contacts", "schedule", "xingshi"];
+  var TABS = ["tools", "delegate", "sftb", "contacts", "nav", "schedule", "xingshi"];
   var TAB_META = {
     nav:       { title: "常用网站", desc: "吉安律师日常办案常用入口（25 个实测可达）" },
     contacts:  { title: "便携通讯录", desc: "法院 / 检察院 / 公安 / 法官座机 / 看守所 / 鉴定 / 公证" },
