@@ -94,7 +94,7 @@
       { k: "lawyer", t: "LS", l: "承办律师", d: "", lock: 1 },
       { k: "lawyerTel", t: "TEL", l: "律师电话", d: "", lock: 1 },
       { k: "firm", t: "FIRM", l: "律师事务所（全称）", d: "", lock: 1, ph: "如 江西XX律师事务所" },
-      { k: "firmShort", t: "FIRMSHORT", l: "律所简称（案号代字/落款）", d: "", ph: "如 吉泰 / 盈科" },
+      { k: "firmShort", t: "FIRMSHORT", l: "律所简称", d: "", ph: "如 吉泰 / 盈科（案号代字与落款用）" },
       { k: "clientName", t: "CLT", l: "委托人", d: "", lock: 1 },
       { k: "clientTel", t: "CT_TEL", l: "委托人电话", d: "", lock: 1, ph: "必填" },
       { k: "clientAddr", t: "ADDR", l: "委托人住址", d: "", lock: 1, ph: "必填（冲突审查表用）" }
@@ -227,9 +227,10 @@
     html += '<span style="flex:1"></span>'
       + '<a class="btn btn-sm" href="pack-template.html" target="_blank">🔧 模板工坊</a>'
       + "</div>";
-    html += '<p class="hint" style="margin:0 0 14px">✏️ <b>首次使用先填「律师事务所（全称）」和「律所简称」</b>（填一次自动记住，之后所有文书自动带出）。'
-      + '律所代字用于案号（如简称填「吉泰」→ 案号显示〔2026〕吉泰律刑字第…号）。'
-      + '📄 <b>贵所有自己的模板？</b>点右上角「🔧 模板工坊」上传原始模板——<b>不用自己改占位符，工坊里可 🤖 AI 自动标注</b>（识别下划线空格、示例文字等并生成填空位），打包后存本机即用，不影响他人。</p>';
+    html += '<p class="hint hint-strong">✏️ 第一次用：先填下面的<b>律师事务所（全称）</b>和<b>律所简称</b>——填一次自动记住，以后所有文书自动带出。</p>'
+      + '<details class="hint-more"><summary>贵所有自己的委托书模板？点右上角「🔧 模板工坊」</summary>'
+      + '<p>上传原始模板即可，<b>不用自己改占位符</b>——工坊里可以 🤖 AI 自动标注（识别下划线空格、示例文字等并生成填空位），打包后存在本机即用，不影响其他人。'
+      + '律所简称用于案号与落款（如填「吉泰」→ 案号显示〔2026〕吉泰律刑字第…号）。</p></details>';
 
     var customs = getCustoms();
     if (customs.length) {
@@ -359,7 +360,11 @@
       });
     });
     $$("[data-k]", main).forEach(function (el) {
-      el.addEventListener("input", function () { setVal(el.dataset.k, el.value); });
+      el.addEventListener("input", function () {
+        setVal(el.dataset.k, el.value);
+        var row = el.closest ? el.closest(".frow") : null;
+        if (row && el.value.trim()) row.classList.remove("missing");
+      });
       el.addEventListener("change", function () { setVal(el.dataset.k, el.value); });
     });
     $$("[data-use-tpl]", main).forEach(function (el) {
@@ -382,7 +387,11 @@
       });
     });
     $$("[data-ctag]", main).forEach(function (el) {
-      el.addEventListener("input", function () { customVals[el.dataset.ctag] = el.value; });
+      el.addEventListener("input", function () {
+        customVals[el.dataset.ctag] = el.value;
+        var row = el.closest ? el.closest(".frow") : null;
+        if (row && el.value.trim()) row.classList.remove("missing");
+      });
       el.addEventListener("change", function () { customVals[el.dataset.ctag] = el.value; });
     });
     var genCustom = $("#btn-gen-custom", main);
@@ -432,6 +441,30 @@
   function status(msg, cls) {
     var el = $("#dg-status");
     if (el) { el.textContent = msg; el.className = "status" + (cls ? " " + cls : ""); }
+  }
+
+  /* ============ 必填项校验：标红 + 滚动定位（不用 alert 弹窗） ============ */
+  function clearMissing() {
+    var main = $("#delegate-main");
+    if (!main) return;
+    $$(".frow.missing", main).forEach(function (r) { r.classList.remove("missing"); });
+  }
+  function markMissing(keys, attr) {
+    var main = $("#delegate-main");
+    if (!main) return;
+    clearMissing();
+    var first = null;
+    keys.forEach(function (k) {
+      var el = $('[data-' + attr + '="' + k + '"]', main);
+      if (!el) return;
+      var row = el.closest ? el.closest(".frow") : null;
+      if (row) row.classList.add("missing");
+      if (!first) first = el;
+    });
+    if (first) {
+      try { first.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+      try { first.focus(); } catch (e) {}
+    }
   }
 
   /* ============ 立案登记表自动带出 ============ */
@@ -502,11 +535,15 @@
   var LAST_GEN = null;
 
   function generate() {
-    var req = [["年份", "year"], ["案号序号", "caseNo"], ["承办律师", "lawyer"],
-               ["委托人", "clientName"], ["委托人电话", "clientTel"], ["委托人住址", "clientAddr"]];
-    for (var i = 0; i < req.length; i++) {
-      if (!String(S.val[req[i][1]] || "").trim()) { alert("请填写必填项：" + req[i][0]); return; }
+    var req = [["年份", "year"], ["案号序号", "caseNo"], ["承办律师", "lawyer"], ["律师电话", "lawyerTel"],
+               ["律师事务所（全称）", "firm"], ["委托人", "clientName"], ["委托人电话", "clientTel"], ["委托人住址", "clientAddr"]];
+    var missing = req.filter(function (r) { return !String(S.val[r[1]] || "").trim(); });
+    if (missing.length) {
+      markMissing(missing.map(function (r) { return r[1]; }), "k");
+      status("⚠️ 还差 " + missing.length + " 项必填（已标红）：" + missing.map(function (r) { return r[0]; }).join("、"), "err");
+      return;
     }
+    clearMissing();
     var btn = $("#btn-gen");
     btn.disabled = true;
     status("正在本机生成文书…");
@@ -592,7 +629,12 @@
     var t = getCustoms().filter(function (x) { return x.id === activeCustom; })[0];
     if (!t) return;
     var missing = t.tags.filter(function (f) { return f.req && !String(customVals[f.tag] || "").trim(); });
-    if (missing.length) { alert("请填写必填项：" + missing.map(function (f) { return f.label || f.tag; }).join("、")); return; }
+    if (missing.length) {
+      markMissing(missing.map(function (f) { return f.tag; }), "ctag");
+      status("⚠️ 还差 " + missing.length + " 项必填（已标红）：" + missing.map(function (f) { return f.label || f.tag; }).join("、"), "err");
+      return;
+    }
+    clearMissing();
     status("正在本机生成文档…");
     ensureLibs(function () {
       try {

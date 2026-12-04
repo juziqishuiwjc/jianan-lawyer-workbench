@@ -323,9 +323,12 @@
     var b = $("#m-ai");
     if (!b) return;
     var ok = window.JantaiAI && window.JantaiAI.ready();
+    var legal = window.JantaiLegal && window.JantaiLegal.hasAny();
     b.disabled = !ok;
     b.title = ok
-      ? "调用你配置的大模型，结合本案案情定制提纲要点"
+      ? (legal
+        ? "调用你配置的大模型，并先从北大法宝 / 元典检索本案罪名真实法条后再定制（防幻觉）"
+        : "调用你配置的大模型定制提纲要点（未接法律检索库，输出的法条务必人工核对）")
       : "先到「律师工具 → AI 助手 → AI 接入设置」配置你的 API Key（只存本机浏览器）";
   }
 
@@ -335,31 +338,58 @@
     if (!lastOutline.md) { st.textContent = "请先生成提纲底稿，再点 AI 定制"; return; }
     if (!window.JantaiAI || !window.JantaiAI.ready()) {
       st.textContent = "⚠️ 尚未配置 AI：请到「律师工具 → AI 助手 → AI 接入设置」填写你自己的 API Key（只存本机浏览器，不上传）";
-      st.style.color = "#dc2626";
+      st.style.color = "var(--danger)";
       return;
     }
     var brief = ($("#m-brief").value || "").trim();
     var charge = ($("#m-charge").value || "").trim();
     var detained = ($("#m-date").value || "").trim();
+    /* 检索增强：先从法宝/元典查本案罪名的真实法条，再喂给大模型（防幻觉） */
+    var legalReady = window.JantaiLegal && window.JantaiLegal.hasAny();
     if (b) { b.disabled = true; b.textContent = "🤖 AI 生成中…"; }
-    st.textContent = "⏳ 正在调用你配置的大模型定制提纲（20～60 秒属正常）…";
+    st.textContent = legalReady
+      ? "⏳ 正在检索罪名法条（法宝 / 元典）并调用大模型定制…（30～60 秒属正常）"
+      : "⏳ 正在调用你配置的大模型定制提纲（20～60 秒属正常）…";
     st.style.color = "";
-    var sys = "你是一名资深刑事辩护律师的办案助理，协助准备犯罪嫌疑人首次会见提纲。规则："
-      + "1）输出 Markdown 格式的会见提纲，以可执行的提问式要点为主；"
-      + "2）紧密结合给定的案情与提纲底稿，突出本案特有的核实要点、程序节点与风险提示，不要泛泛而谈；"
-      + "3）涉及法条必须写明法律名称与条文号，只引用确定性高的现行条文，不确定就不要写，严禁编造法条与案例；"
-      + "4）当事人一律用「某某某」指代；"
-      + "5）结构参考：会见目标 → 逐项核实要点 → 程序权利告知 → 家属委托与费用确认 → 下一步动作；"
-      + "6）结尾单独一行写明：「AI 生成内容仅供参考，不构成法律意见，引用前务必人工核对」。";
-    var user = "【案情情况】\n" + (brief || "（未填，请按常见首次会见通用要点输出）")
-      + "\n\n【涉嫌罪名】" + (charge || "未确定")
-      + (detained ? "\n【刑事拘留日期】" + detained + "（请据此核对刑拘→提请批捕 37 天节点）" : "")
-      + "\n\n【工作台已生成的提纲底稿（在此基础上定制，不要简单重复）】\n" + lastOutline.md
-      + "\n\n请输出定制化的首次会见提纲（Markdown）。";
-    window.JantaiAI.chat([
-      { role: "system", content: sys },
-      { role: "user", content: user }
-    ], { temperature: 0.5 }).then(function (txt) {
+    var groundP = (legalReady && charge)
+      ? window.JantaiLegal.laws(charge + " 构成要件 立案追诉标准 量刑情节", { size: 5 }).catch(function () { return null; })
+      : Promise.resolve(null);
+
+    groundP.then(function (g) {
+      var lawText = "";
+      var srcNote = "";
+      if (g && g.items && g.items.length) {
+        g.items.forEach(function (a, i) {
+          var noTxt = a.no ? (a.no.indexOf("第") === 0 ? a.no : "第" + a.no + "条") : "";
+          lawText += "【法条" + (i + 1) + "】" + (a.title ? "《" + a.title + "》" : "")
+            + (noTxt ? noTxt + "：" : "：")
+            + a.content.replace(/\s+/g, " ").slice(0, 220) + (a.url ? "（" + a.url + "）" : "") + "\n";
+        });
+        srcNote = "依据来源：" + (g.provider === "pkulaw" ? "北大法宝" : "元典") + "（检索到 " + g.items.length + " 条真实法条）";
+      }
+      var sys = "你是一名资深刑事辩护律师的办案助理，协助准备犯罪嫌疑人首次会见提纲。规则："
+        + "1）输出 Markdown 格式的会见提纲，以可执行的提问式要点为主；"
+        + "2）紧密结合给定的案情与提纲底稿，突出本案特有的核实要点、程序节点与风险提示，不要泛泛而谈；"
+        + "3）涉及法条必须写明法律名称与条文号：若下方提供了【检索到的法条】，只允许引用这些条文；"
+        + "未提供检索结果时，只引用确定性高的现行条文并标注「待人工核对」，不确定就不要写，严禁编造法条与案例；"
+        + "4）当事人一律用「某某某」指代；"
+        + "5）结构参考：会见目标 → 逐项核实要点 → 程序权利告知 → 家属委托与费用确认 → 下一步动作；"
+        + "6）结尾单独一行写明：「AI 生成内容仅供参考，不构成法律意见，引用前务必人工核对」。";
+      var user = "【案情情况】\n" + (brief || "（未填，请按常见首次会见通用要点输出）")
+        + "\n\n【涉嫌罪名】" + (charge || "未确定")
+        + (detained ? "\n【刑事拘留日期】" + detained + "（请据此核对刑拘→提请批捕 37 天节点）" : "")
+        + (lawText ? "\n\n【检索到的本案罪名相关法条（引用只限这些，来源：" + (g.provider === "pkulaw" ? "北大法宝" : "元典") + "）】\n" + lawText
+                    : "\n\n【注意】本次未接入法律检索库：涉及法条务必标注「待人工核对」，严禁编造条号")
+        + "\n\n【工作台已生成的提纲底稿（在此基础上定制，不要简单重复）】\n" + lastOutline.md
+        + "\n\n请输出定制化的首次会见提纲（Markdown）。";
+      return window.JantaiAI.chat([
+        { role: "system", content: sys },
+        { role: "user", content: user }
+      ], { temperature: 0.5 }).then(function (txt) {
+        return { txt: txt, srcNote: srcNote };
+      });
+    }).then(function (r) {
+      var txt = r.txt, srcNote = r.srcNote;
       aiOutline = { md: String(txt || "").trim(), name: sanitize(lastOutline.name) + "_AI定制" };
       var out = $("#m-ai-out");
       out.classList.remove("hidden");
@@ -369,7 +399,9 @@
         + "</div>"
         + '<div class="card" style="max-height:60vh;overflow:auto;padding:12px 14px"><pre style="white-space:pre-wrap;word-break:break-word;margin:0;font-family:inherit;font-size:13.5px;line-height:1.8">'
         + esc(aiOutline.md) + "</pre></div>"
-        + '<p class="hint" style="margin-top:8px">🤖 以上由你配置的 AI 模型生成，仅供参考，不构成法律意见——引用的法条与案例务必人工核对后再用。</p>';
+        + '<p class="hint" style="margin-top:8px">🤖 以上由你配置的 AI 模型生成'
+        + (srcNote ? "，" + esc(srcNote) : "（未接入法律检索库，法条可能有幻觉）")
+        + '，仅供参考，不构成法律意见——引用的法条与案例务必人工核对后再用。</p>';
       var dl = $("#m-ai-dl");
       if (dl) dl.addEventListener("click", function () {
         var a = document.createElement("a");
@@ -390,7 +422,7 @@
     }).catch(function (e) {
       var st2 = $("#xs-meet-status");
       var b2 = $("#m-ai");
-      if (st2) { st2.textContent = "❌ AI 调用失败：" + e.message; st2.style.color = "#dc2626"; }
+      if (st2) { st2.textContent = "❌ AI 调用失败：" + e.message; st2.style.color = "var(--danger)"; }
       if (b2) { b2.disabled = false; b2.textContent = "🤖 AI 定制提纲"; }
     });
   }

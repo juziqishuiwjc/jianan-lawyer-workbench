@@ -27,6 +27,7 @@
   }
 
   var LINES = [
+    { id: "analysis", icon: "📊", name: "案件案例分析", desc: "民事 · 商事 · 行政 · 案情 → 争议焦点 · 请求与抗辩 · 法条类案真实检索" },
     { id: "criminal", icon: "🛡", name: "刑事律师工具", desc: "会见提纲 · 看守所导航 · 37 天速查 · 委托手续" },
     { id: "civil",    icon: "⚖️", name: "民商事律师工具", desc: "期限计算 · 诉讼费 · 证据清单" },
     { id: "admin",    icon: "🏛", name: "行政律师工具", desc: "复议诉讼期限 · 要点清单" },
@@ -34,11 +35,15 @@
     { id: "pochan",   icon: "🏚", name: "破产业务律师工具", desc: "债权申报 · 清偿顺序 · 重整期限 · 管理人报酬" },
     { id: "ai",       icon: "🤖", name: "AI 助手", desc: "粘贴一个 DeepSeek Key 即可用 · Key 只存本机 · 元典直达" }
   ];
-  var LINE = "criminal";
+  var LINE = null;           // null = 工作台首页（大入口）
   var TOOL = null;           // 当前打开的轻工具
   var current = null;        // { doc, base } 最近一次生成的文档
+  function currentLine() { return LINE || ""; }
 
   var TOOLS = {
+    analysis: [
+      { id: "case", icon: "📊", name: "案件案例分析", desc: "把案情讲一讲 → 争议焦点 / 双方请求与抗辩 / 初步分析 / 风险提示；法条与类案用北大法宝·元典真实检索（防幻觉）", tool: true, ai: true }
+    ],
     criminal: [
       { id: "meet", icon: "🕯️", name: "首次会见提纲", desc: "讲案情即出提纲：含江西量刑细则、37 天节点、AI 定制（法条检索用常用网站的 LawRefBook）", link: "meet", ai: true },
       { id: "nav", icon: "🧭", name: "看守所导航", desc: "吉安市及各县看守所一键高德导航（群定位坐标，直达不迷路）", tool: true },
@@ -96,43 +101,161 @@
     return d;
   }
 
+  /* ================= 最近用过（本机记忆，减少翻找） ================= */
+  var LS_RECENT = "jantai_recent_tools";
+  function recentTools() {
+    try { return JSON.parse(localStorage.getItem(LS_RECENT) || "[]") || []; } catch (e) { return []; }
+  }
+  function pushRecent(lineId, toolId) {
+    var list = recentTools().filter(function (x) { return !(x.line === lineId && x.tool === toolId); });
+    list.unshift({ line: lineId, tool: toolId });
+    try { localStorage.setItem(LS_RECENT, JSON.stringify(list.slice(0, 6))); } catch (e) {}
+  }
+  function findTool(lineId, toolId) {
+    return (TOOLS[lineId] || []).filter(function (t) { return t.id === toolId; })[0];
+  }
+
   /* ================= 渲染 ================= */
   function render() {
     var main = $("#tools-main");
-    var html = '<div class="chips" style="margin-bottom:14px">';
-    LINES.forEach(function (l) {
-      html += '<button class="chip' + (LINE === l.id ? " active" : "") + '" data-line="' + l.id + '">'
-        + l.icon + " " + esc(l.name) + "</button>";
-    });
-    html += "</div>";
-    html += TOOL ? renderToolView() : renderGrid();
+    var html;
+    if (!LINE) {
+      html = renderHome();                 /* 工作台首页：大入口 */
+    } else {
+      html = '<div class="chips" style="margin-bottom:14px">';
+      LINES.forEach(function (l) {
+        var n = (TOOLS[l.id] || []).length;
+        html += '<button class="chip' + (LINE === l.id ? " active" : "") + '" data-line="' + l.id + '">'
+          + l.icon + " " + esc(l.name) + ' <span class="chip-n">' + n + "</span></button>";
+      });
+      html += "</div>";
+      html += TOOL ? renderToolView() : renderGrid();
+    }
     main.innerHTML = html;
     bind();
+    /* 通知主导航同步高亮（tools 有多个侧栏入口，高亮跟随当前条线） */
+    if (window.JantaiAppNavSync) { try { window.JantaiAppNavSync(); } catch (e) {} }
+  }
+
+  /* ---------- 首页：临近开庭 ---------- */
+  function upcomingHearings() {
+    var out = [];
+    try {
+      var today = new Date();
+      var t = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
+      (window.JantaiApp ? window.JantaiApp.schedule() : []).forEach(function (h) {
+        if (!h.date || h.date < t) return;
+        var days = Math.round((new Date(h.date + "T00:00:00") - new Date(t + "T00:00:00")) / 86400000);
+        if (days > 7) return;
+        out.push({
+          days: days,
+          txt: (days === 0 ? "今天开庭" : days === 1 ? "明天开庭" : days + " 天后开庭") + "：" + h.caseName + (h.court ? "（" + h.court + "）" : "") + (h.time ? " " + h.time : "")
+        });
+      });
+      out.sort(function (a, b) { return a.days - b.days; });
+    } catch (e) {}
+    return out;
+  }
+
+  /* ---------- 首页：大入口（一进工作台就看到全部功能） ---------- */
+  var HOTS = [
+    { icon: "📒", name: "吉安公检法便携通讯录", desc: "全市公检法 · 部门分机一键拨打", tab: "contacts" },
+    { icon: "📑", name: "示范文本库", desc: "最高法 67 类 · 免 AI · 一键下载 Word", tab: "sftb" },
+    { icon: "📄", name: "委托手续一键生成", desc: "刑辩 · 民事 · 仲裁 · 30 秒出全套", tab: "delegate" },
+    { icon: "🧭", name: "看守所定位导航", desc: "全市 13 所 · 高德 / 百度一键直达", tab: "tools", line: "criminal", tool: "nav" },
+    { icon: "🕯️", name: "刑事会见提纲", desc: "讲案情即出提纲 · 需 AI", tab: "xingshi", ai: true },
+    { icon: "📊", name: "案件案例分析", desc: "民商事 · 行政 · 需 AI+检索 Key", tab: "tools", line: "analysis", ai: true }
+  ];
+
+  function renderHome() {
+    var html = "";
+    /* 问候条：日期 + 临近开庭提醒 */
+    html += '<div class="home-hero">';
+    html += '<div class="hh-date">📅 ' + fmt(new Date()) + "</div>";
+    var up = upcomingHearings();
+    if (up.length) {
+      html += '<div class="hh-hearing">⏰ ' + esc(up[0].txt)
+        + (up.length > 1 ? '<a class="hh-more" href="#schedule" data-tab="schedule">还有 ' + (up.length - 1) + " 条 →</a>" : "")
+        + "</div>";
+    } else {
+      html += '<div class="hh-quiet">今天没有临近开庭。开庭安排录进「开庭时间表」后，这里会自动提醒。</div>';
+    }
+    html += "</div>";
+
+    /* 核心亮点 */
+    html += '<div class="home-sec"><div class="hs-title">✨ 工作台核心亮点</div><div class="hot-grid">';
+    HOTS.forEach(function (h) {
+      html += '<a class="hot-card" href="#' + h.tab + '" data-tab="' + h.tab + '"' + (h.line ? ' data-line="' + h.line + '"' : "") + (h.tool ? ' data-tool="' + h.tool + '"' : "") + '>'
+        + '<span class="hc-ic">' + h.icon + "</span>"
+        + '<span class="hc-tx"><b>' + esc(h.name) + (h.ai ? ' <span class="hc-ai" title="本功能需配置 AI（DeepSeek Key），在「AI 助手 → AI 接入设置」配置">需AI</span>' : "") + "</b><small>" + esc(h.desc) + "</small></span>"
+        + '<span class="hc-go">›</span></a>';
+    });
+    html += "</div></div>";
+
+    /* 全部工具：按条线的大入口，工具直接列出来 */
+    html += '<div class="home-sec"><div class="hs-title">🧰 全部工具 · 按业务条线（点工具名直接用）</div><div class="home-grid">';
+    LINES.forEach(function (l) {
+      var ts = TOOLS[l.id] || [];
+      html += '<div class="home-line">'
+        + '<div class="hl-head"><span class="hl-ic">' + l.icon + '</span>'
+        + '<span class="hl-tx"><b>' + esc(l.name) + "</b><small>" + esc(l.desc) + "</small></span>"
+        + '<span class="hl-n">' + ts.length + "</span></div>"
+        + '<div class="hl-list">';
+      ts.forEach(function (t) {
+        html += '<button type="button" class="hl-item" data-hline="' + esc(l.id) + '" data-htool="' + esc(t.id) + '">'
+          + "<span>" + t.icon + " " + esc(t.name) + (t.ai ? ' <span class="ai-mini">AI</span>' : "") + "</span><i>›</i></button>";
+      });
+      html += '</div>'
+        + '<button type="button" class="btn btn-sm hl-enter" data-line="' + esc(l.id) + '">进入「' + esc(l.name) + "」</button>"
+        + "</div>";
+    });
+    html += "</div></div>";
+
+    /* 最近用过 */
+    var rec = recentTools();
+    if (rec.length) {
+      var recHtml = "";
+      rec.forEach(function (r) {
+        var t = findTool(r.line, r.tool);
+        if (t) recHtml += '<button type="button" class="recent-chip" data-rline="' + esc(r.line) + '" data-rtool="' + esc(r.tool) + '">' + t.icon + " " + esc(t.name) + "</button>";
+      });
+      if (recHtml) html += '<div class="home-sec"><div class="hs-title">🕘 最近用过</div><div class="recent">' + recHtml + "</div></div>";
+    }
+    return html;
   }
 
   function renderGrid() {
-    var line = LINES.filter(function (l) { return l.id === LINE; })[0];
     var items = (TOOLS[LINE] || []).slice();
-    var html = '<p class="hint" style="margin:0 0 12px">' + esc(line.desc) + " · 点开即用，产出可导出 Word（.docx）</p>";
+    var html = "";
     if (LINE === "ai") {
       html += window.JantaiAI && window.JantaiAI.ready()
-        ? '<p class="hint" style="margin:0 0 12px;color:var(--ok,#16a34a)">🤖 AI 已就绪（DeepSeek）——会见提纲生成页会出现「AI 定制提纲」按钮</p>'
+        ? '<p class="hint" style="margin:0 0 12px;color:var(--ok)">🤖 AI 已就绪（DeepSeek）——会见提纲生成页会出现「AI 定制提纲」按钮</p>'
         : '<p class="hint" style="margin:0 0 12px">🔑 点开「AI 接入设置」，粘贴一个 DeepSeek Key 即可启用（只存你自己的浏览器，30 秒搞定）</p>';
     }
-    html += '<div class="contacts-grid">';
+    /* 最近用过：直接点，不用再翻条线 */
+    var rec = recentTools();
+    if (rec.length) {
+      var recHtml = "";
+      rec.forEach(function (r) {
+        var t = findTool(r.line, r.tool);
+        if (t) recHtml += '<button class="recent-chip" data-rline="' + esc(r.line) + '" data-rtool="' + esc(r.tool) + '">' + t.icon + " " + esc(t.name) + "</button>";
+      });
+      if (recHtml) html += '<div class="recent"><span class="recent-lb">最近用过</span>' + recHtml + "</div>";
+    }
+    html += '<div class="tools-grid">';
     items.forEach(function (t) {
       var openBtn = t.ext
-        ? '<a class="btn btn-primary btn-open" href="' + esc(t.ext) + '" target="_blank" rel="noopener noreferrer" style="width:100%">打开 ↗</a>'
-        : '<button class="btn btn-primary btn-open" data-tool="' + esc(t.id) + '" style="width:100%">打开</button>';
+        ? '<a class="btn btn-primary tc-open" href="' + esc(t.ext) + '" target="_blank" rel="noopener noreferrer">打开 ↗</a>'
+        : '<button class="btn btn-primary tc-open" data-tool="' + esc(t.id) + '">打开</button>';
       /* 🤖 AI 能力标注：含 AI 的功能在卡片名旁挂徽章，悬停看说明 */
       var aiTag = t.ai
         ? ' <span class="ai-tag" title="本功能含 AI 能力：需在「AI 助手 → AI 接入设置」配置你自己的 API Key（或使用全所共享体验通道），数据只存本机">🤖 AI</span>'
         : "";
       if (t.ai && window.JantaiAI) window.JantaiAI.ensureStyle();
-      html += '<div class="card" style="padding:16px">'
-        + '<div style="font-size:30px;line-height:1">' + t.icon + "</div>"
-        + '<h3 style="margin:10px 0 6px;font-size:16.5px">' + esc(t.name) + aiTag + "</h3>"
-        + '<p style="color:#666;font-size:13px;line-height:1.6;margin:0 0 12px">' + esc(t.desc) + "</p>"
+      html += '<div class="tool-card">'
+        + '<div class="tc-ic">' + t.icon + "</div>"
+        + '<h3 class="tc-name">' + esc(t.name) + aiTag + "</h3>"
+        + '<p class="tc-desc">' + esc(t.desc) + "</p>"
         + openBtn
         + "</div>";
     });
@@ -842,8 +965,8 @@
       html += '<div class="frow" style="align-items:flex-start;gap:8px;padding:10px 0">'
         + '<div style="flex:1;min-width:0">'
         +   '<div style="font-weight:700;font-size:14.5px">' + esc(k.name) + '</div>'
-        +   '<div style="font-size:12.5px;color:#666;margin-top:2px">' + esc(k.area) + ' · ' + esc(k.addr)
-        +     (phone ? ' · <a href="tel:' + esc(phone) + '" style="color:#1d4ed8;font-weight:700;text-decoration:none">' + esc(phone) + '</a>' : '') + '</div>'
+        +   '<div style="font-size:12.5px;color:var(--ink-soft);margin-top:2px">' + esc(k.area) + ' · ' + esc(k.addr)
+        +     (phone ? ' · <a href="tel:' + esc(phone) + '" style="color:var(--accent);font-weight:700;text-decoration:none">' + esc(phone) + '</a>' : '') + '</div>'
         + '</div>'
         + '<div style="display:flex;gap:5px;align-items:center;flex:none">'
         +   '<a class="btn btn-primary btn-sm" href="' + navHref + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">高德</a>'
@@ -1251,11 +1374,44 @@
         LINE = b.dataset.line; TOOL = null; render();
       });
     });
-    $$(".btn-open", main).forEach(function (b) {
+    $$(".tc-open", main).forEach(function (b) {
       b.addEventListener("click", function () {
         var t = curToolById(b.dataset.tool);
+        if (!t) return;
+        pushRecent(LINE, t.id);
         if (t.link) { openLink(t.link); return; }
         TOOL = t.id; render();
+      });
+    });
+    $$(".recent-chip", main).forEach(function (b) {
+      b.addEventListener("click", function () {
+        openTool(b.dataset.rline, b.dataset.rtool);
+      });
+    });
+    /* 首页大入口：点工具名直接用；点「进入」看条线全部工具 */
+    $$(".hl-item", main).forEach(function (b) {
+      b.addEventListener("click", function () {
+        openTool(b.dataset.hline, b.dataset.htool);
+      });
+    });
+    $$(".hl-enter", main).forEach(function (b) {
+      b.addEventListener("click", function () {
+        LINE = b.dataset.line; TOOL = null; render();
+      });
+    });
+    $$(".hot-card", main).forEach(function (a) {
+      a.addEventListener("click", function (ev) {
+        if (!a.dataset.line) return;              /* 其余亮点卡走锚点 → hashchange 切页 */
+        ev.preventDefault();
+        if (a.dataset.tool) {                     /* 带 data-tool：切页后直接打开该工具 */
+          var go = function () { openTool(a.dataset.line, a.dataset.tool); };
+          if (location.hash === "#tools") go();
+          else { location.hash = "#tools"; setTimeout(go, 80); }
+          return;
+        }
+        LINE = a.dataset.line; TOOL = null;
+        if (location.hash === "#tools") render();
+        else location.hash = "#tools";            /* hashchange → switchTab → onShow → render */
       });
     });
     var back = $("#t-back", main);
@@ -1328,8 +1484,164 @@
     }, 120);
   }
 
+  function openTool(lineId, toolId) {
+    var t = findTool(lineId, toolId);
+    if (!t) return;
+    LINE = lineId;
+    pushRecent(lineId, toolId);
+    if (t.link) { TOOL = null; render(); openLink(t.link); return; }
+    TOOL = toolId;
+    render();
+  }
+
+  /* ================= 案件案例分析（法宝/元典检索增强，防幻觉） ================= */
+  TOOL_FORMS["analysis.case"] = function () {
+    var legalReady = window.JantaiLegal && window.JantaiLegal.hasAny();
+    var banner = legalReady
+      ? '<p class="hint" style="margin:4px 0 10px;color:var(--ok)">🛡 已配置法律检索：分析前会先从「' +
+        esc((window.JantaiLegal.providers()[0] === "pkulaw" ? "北大法宝" : "元典")) +
+        '」检索真实法条与类案，作为分析依据，从源头压住幻觉。</p>'
+      : '<p class="privacy-banner" style="margin:6px 0 10px">⚠️ 尚未配置法律检索 Key（北大法宝 / 元典，在「AI 助手 → AI 接入设置」里填）。' +
+        "纯靠大模型分析<b>可能编造法条（幻觉）</b>——生成的法条与案例务必逐条人工核对，或配置检索 Key 后再分析。</p>";
+    return '<div class="fields" style="padding:12px 17px 6px">' + banner
+      + '<div class="form-grid">'
+      + '<label>案件类型<em>*</em><select id="a-type"><option value="民事">民事诉讼</option><option value="商事">商事（仲裁/诉讼）</option><option value="行政">行政诉讼</option></select></label>'
+      + '<label>检索增强<select id="a-src"><option value="auto">自动（优先元典，其次法宝）</option><option value="yuandian">仅元典</option><option value="pkulaw">仅北大法宝</option><option value="none">不检索（仅模型，有幻觉风险）</option></select></label>'
+      + '<label class="full">案情描述 <em>*</em>（时间、人物关系、经过、金额/行为，越具体分析越准；当事人可写某甲某乙）<textarea id="a-facts" rows="6" placeholder="例：2025年3月，某甲（出借人）借给某乙（借款人）20万元，口头约定月息1.5分，未签书面合同。2026年1月起某乙不再付息，经催告仍拖欠本金……"></textarea></label>'
+      + '<label class="full">我方诉求 / 分析目标（选填）<input type="text" id="a-claim" placeholder="例：我方代理原告，想起诉追回本息，想评估胜诉点与证据缺口"></label>'
+      + "</div></div>";
+  };
+
+  TOOL_BUILDERS["analysis.case"] = function () {
+    var st = $("#t-status");
+    var type = $("#a-type").value;
+    var facts = ($("#a-facts").value || "").trim();
+    var claim = ($("#a-claim").value || "").trim();
+    var src = $("#a-src").value;
+    if (facts.length < 30) {
+      st.textContent = "❌ 案情描述太短（至少 30 字）——把时间、人物关系、经过、金额讲清楚，分析才有价值。";
+      st.style.color = "";
+      return;
+    }
+    if (!window.JantaiAI || !window.JantaiAI.ready()) {
+      st.textContent = "❌ 尚未配置 AI Key——请到「🤖 AI 助手 → AI 接入设置」粘贴 DeepSeek Key（或使用全所共享体验通道）";
+      st.style.color = "";
+      return;
+    }
+    var legalOn = src !== "none" && window.JantaiLegal && window.JantaiLegal.hasAny();
+    st.style.color = "";
+    st.textContent = legalOn ? "⏳ 正在从法宝 / 元典检索法条与类案（约 5～20 秒）…" : "⏳ 正在调用 AI 分析（未开检索增强，注意核对法条）…";
+    var gen = $("#t-gen");
+    if (gen) gen.disabled = true;
+
+    var groundP = legalOn
+      ? window.JantaiLegal.ground(facts.slice(0, 400), { provider: src, size: 5 })
+      : Promise.resolve({ ok: false, lawItems: [], caseItems: [], sourceName: "", errors: ["未启用检索增强"] });
+
+    groundP.then(function (g) {
+      var lawLines = "";
+      g.lawItems.forEach(function (a, i) {
+        var noTxt = a.no ? (a.no.indexOf("第") === 0 ? a.no : "第" + a.no + "条") : "";
+        lawLines += "【法条" + (i + 1) + "】" + (a.title ? "《" + a.title.replace(/^《|》$/g, "") + "》" : "")
+          + (noTxt ? noTxt + "：" : "：")
+          + a.content.replace(/\s+/g, " ").slice(0, 260) + (a.url ? "（" + a.url + "）" : "") + "\n";
+      });
+      var caseLines = "";
+      g.caseItems.forEach(function (a, i) {
+        caseLines += "【类案" + (i + 1) + "】" + (a.title || "（无题）") + (a.court ? "（" + a.court + "）" : "") + "："
+          + (a.gist || "").replace(/\s+/g, " ").slice(0, 200) + (a.url ? "（" + a.url + "）" : "") + "\n";
+      });
+
+      var sys = "你是资深律师的办案助理，对案件做初步分析（供承办律师参考，不构成法律意见）。硬性规则："
+        + "1）引用法条时只允许使用【检索到的法条】中出现的法律名称与条文号，逐条标注（如「依据《民法典》第188条」）；"
+        + "检索结果里没有的，写「未检索到相关法条，需人工补充检索」，严禁凭记忆编造法条号、条文内容或案例；"
+        + "2）类案只能引用【检索到的类案】；"
+        + "3）当事人一律用「某甲/某乙」指代；"
+        + "4）输出 Markdown，结构：一、争议焦点（2～4 个）→ 二、双方可能的请求与抗辩 → 三、初步法律分析（逐焦点展开，引用法条）→ 四、风险与不确定性 → 五、建议的下一步动作（证据补强 / 检索方向 / 程序选择）；"
+        + "5）结尾单独一行：「本分析由 AI 结合检索到的法条生成，仅供参考，不构成法律意见，使用前务必人工核对」。";
+      var usr = "【案件类型】" + type + "\n"
+        + "【案情描述】\n" + facts + "\n"
+        + (claim ? "【我方诉求 / 分析目标】" + claim + "\n" : "")
+        + "\n【检索到的法条（分析只允许引用这些）】\n" + (lawLines || "（本次未检索到法条——请在分析中如实标注「未检索到相关法条，需人工补充检索」，严禁编造）") + "\n"
+        + "\n【检索到的类案】\n" + (caseLines || "（本次未检索到类案）") + "\n\n"
+        + "请输出案件初步分析（Markdown）。";
+      return window.JantaiAI.chat(
+        [{ role: "system", content: sys }, { role: "user", content: usr }],
+        { temperature: 0.3, timeout: 240000 }
+      ).then(function (txt) {
+        var md = /^#{1,3}\s/m.test(txt) ? String(txt).trim() : "# 案件初步分析（" + type + "）\n\n" + String(txt).trim();
+        var srcLine = g.sourceName ? "依据来源：" + g.sourceName + "（法条 " + g.lawItems.length + " 条 · 类案 " + g.caseItems.length + " 篇）"
+                                   : "未启用检索增强（纯模型分析，注意幻觉）";
+        var refs = "";
+        if (g.lawItems.length) {
+          refs += "\n\n## 附：本次检索到的法条（" + g.sourceName + "）\n";
+          g.lawItems.forEach(function (a, i) {
+            var noTxt = a.no ? (a.no.indexOf("第") === 0 ? a.no : "第" + a.no + "条") : "";
+            refs += (i + 1) + ". " + (a.title ? "《" + a.title + "》" : "") + (noTxt ? noTxt + " " : "")
+              + (a.url ? " — [法宝/元典原文](" + a.url + ")" : "") + "\n";
+          });
+        }
+        if (g.caseItems.length && g.caseItems[0].url) {
+          refs += "\n## 附：本次检索到的类案\n";
+          g.caseItems.forEach(function (a, i) {
+            if (a.url) refs += (i + 1) + ". " + (a.title || "（无题）") + " — [" + (a.court || "查看原文") + "](" + a.url + ")\n";
+          });
+        }
+        var md2 = md + refs;
+        var doc = window.JantaiDocx.mdToDoc(md2);
+        doc.meta = ["AI 初步分析 · " + nowStr() + " · " + srcLine + " · 不构成法律意见，使用前务必人工核对"];
+        showDoc(doc, "案件分析_" + type + "_" + nowStr().slice(5, 16).replace(/[\s:]/g, ""),
+          g.ok ? "✅ 分析完成（" + srcLine + "）。引用的法条已附原文链接，务必点开人工核对后再用。"
+               : "⚠️ 分析完成（未检索增强）。所有法条与案例务必人工核对，谨防幻觉。");
+      });
+    }).catch(function (e) {
+      st.textContent = "❌ " + (e && e.message ? e.message : String(e));
+      st.style.color = "";
+    }).then(function () {
+      if (gen) gen.disabled = false;
+    });
+  };
+
   window.JantaiTools = {
-    onShow: function () { ensureData(render); }
+    onShow: function () { ensureData(render); },
+    currentLine: currentLine,
+    /* 供全局搜索索引 */
+    index: function () {
+      var out = [];
+      LINES.forEach(function (l) {
+        (TOOLS[l.id] || []).forEach(function (t) {
+          out.push({ line: l.id, lineName: l.name, id: t.id, name: t.name, desc: t.desc, icon: t.icon });
+        });
+      });
+      return out;
+    },
+    /* 供全局搜索直接打开某个工具 */
+    open: function (lineId, toolId) { ensureData(function () { openTool(lineId, toolId); }); },
+    /* 回到工作台首页（点侧栏「律师工具」时用） */
+    showGrid: function () { LINE = null; TOOL = null; ensureData(render); },
+    /* 直接进入某个条线（侧栏「案件案例分析」等亮点入口用）；
+       若该条线只有一个工具，直接打开它，少点一次 */
+    showLine: function (lineId) {
+      ensureData(function () {
+        LINE = lineId;
+        TOOL = null;
+        var ts = TOOLS[lineId] || [];
+        if (ts.length === 1 && ts[0].tool && !ts[0].link) TOOL = ts[0].id;
+        render();
+      });
+    },
+    /* 通讯录看守所卡：与「看守所导航」同一套坐标数据的高德/百度链接 */
+    kssNav: function (name) {
+      var list = (window.TOOLS_DATA && window.TOOLS_DATA.KSS_NAV) || [];
+      var k = list.filter(function (x) { return x.match === name || name.indexOf(x.name) > -1; })[0];
+      if (!k) return null;
+      var hasCoord = !!(k.lat && k.lng);
+      return {
+        amap: hasCoord ? amapNavUrl(k.lng, k.lat, k.name) : amapSearchUrl(k.kw || k.match || k.name, "吉安"),
+        baidu: hasCoord ? baiduNavUrl(k.lat, k.lng, k.name) : baiduSearchUrl(k.kw || k.match || k.name, "吉安"),
+        exact: hasCoord
+      };
+    }
   };
 })();
 

@@ -7,38 +7,48 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚖️</text></svg>">
 <link rel="stylesheet" href="assets/vendor/pico.min.css">
 <link rel="stylesheet" href="assets/style.css">
+<script src="assets/theme.js"></script>
 <style>
-  .pk-wrap { max-width: 860px; margin: 0 auto; padding: 26px 20px 60px; }
-  .pk-head { background: linear-gradient(135deg, var(--blue-900), var(--blue-700)); color: #fff; margin: -26px -20px 20px; padding: 20px 22px 18px; border-bottom: 3px solid var(--gold); }
-  .pk-head h1 { font-size: 20px; }
-  .pk-head p { font-size: 12.5px; color: var(--gold-light); margin-top: 2px; }
+  body { background: var(--bg); }
+  .pk-wrap { max-width: 880px; margin: 0 auto; padding: 26px 20px 60px; }
+  .pk-top { display: flex; justify-content: flex-end; margin-bottom: 12px; position: relative; }
+  .pk-head { background: linear-gradient(135deg, var(--head-bg), var(--head-bg2)); color: var(--head-fg);
+    border-radius: 14px; padding: 22px 24px 20px; margin-bottom: 20px; border-bottom: 3px solid var(--gold); }
+  .pk-head h1 { font-family: var(--font-serif); font-size: 21px; margin: 0 0 4px; color: var(--head-fg); letter-spacing: 1px; }
+  .pk-head p { font-size: 12.5px; color: var(--head-sub); margin: 0; line-height: 1.7; }
   .pk-steps { display: flex; gap: 8px; margin: 4px 0 18px; flex-wrap: wrap; }
-  .pk-steps span { font-size: 12px; background: var(--blue-100); color: var(--blue-800); border-radius: 999px; padding: 3px 12px; }
-  .pk-drop { border: 2px dashed var(--blue-700); background: #fff; border-radius: var(--radius); padding: 34px 20px; text-align: center; cursor: pointer; transition: all .15s; }
-  .pk-drop:hover { background: var(--blue-100); }
-  .pk-drop b { font-size: 16px; color: var(--blue-800); }
+  .pk-steps span { font-size: 12px; background: var(--accent-soft); color: var(--accent-ink); border-radius: 999px; padding: 3px 12px; }
+  .pk-drop { border: 2px dashed var(--accent); background: var(--card); border-radius: var(--radius); padding: 34px 20px;
+    text-align: center; cursor: pointer; transition: all .15s; color: var(--ink-2); }
+  .pk-drop:hover { background: var(--accent-soft); }
+  .pk-drop b { font-size: 16px; color: var(--accent-ink); }
   .pk-drop p { font-size: 12.5px; color: var(--ink-soft); margin-top: 4px; }
   .pk-meta { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 16px; }
   .pk-meta label { display: flex; flex-direction: column; font-size: 13px; color: var(--ink-soft); gap: 4px; }
-  .pk-meta input { padding: 9px 12px; font-size: 14px; border: 1.5px solid var(--line); border-radius: 8px; font-family: inherit; }
-  .pk-taghead { margin: 22px 0 8px; font-size: 15px; color: var(--blue-800); padding-left: 10px; border-left: 4px solid var(--gold); }
-  .tag-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-  .tag-table th { background: #f6f9fd; font-size: 12.5px; color: var(--ink-soft); padding: 8px 10px; text-align: left; }
-  .tag-table td { padding: 7px 10px; border-top: 1px solid #eef1f8; font-size: 13.5px; vertical-align: middle; }
-  .tag-table code { background: #f1f5f9; border-radius: 4px; padding: 1px 6px; font-size: 12px; color: #44536a; }
-  .tag-table input[type=text] { width: 100%; padding: 6px 9px; font-size: 13.5px; border: 1.5px solid var(--line); border-radius: 7px; font-family: inherit; }
+  .pk-meta input { padding: 9px 12px; font-size: 14px; border: 1px solid var(--line); border-radius: 8px;
+    font-family: inherit; background: var(--input-bg); color: var(--ink); }
+  .pk-taghead { margin: 22px 0 8px; font-size: 15px; color: var(--accent-ink); padding-left: 10px; border-left: 4px solid var(--gold); }
+  .tag-table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); overflow: hidden; }
+  .tag-table th { background: var(--surface-2); font-size: 12.5px; color: var(--ink-soft); padding: 8px 10px; text-align: left; }
+  .tag-table td { padding: 7px 10px; border-top: 1px solid var(--line-soft); font-size: 13.5px; vertical-align: middle; color: var(--ink-2); }
+  .tag-table code { background: var(--surface-3); border-radius: 4px; padding: 1px 6px; font-size: 12px; color: var(--ink-2); }
+  .tag-table input[type=text] { width: 100%; padding: 6px 9px; font-size: 13.5px; border: 1px solid var(--line);
+    border-radius: 7px; font-family: inherit; background: var(--input-bg); color: var(--ink); }
   .tag-table input[type=checkbox] { transform: scale(1.25); accent-color: var(--ok); }
   .pk-actions { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
   .pk-msg { font-size: 13px; color: var(--ink-soft); margin-top: 14px; }
   .pk-msg.ok { color: var(--ok); }
   .pk-msg.err { color: var(--danger); }
-  .pk-help { margin-top: 28px; font-size: 12.5px; color: var(--ink-soft); background: #f6f9fd; border: 1px dashed var(--line); border-radius: 8px; padding: 10px 14px; }
-  .pk-help b { color: #3b4a5e; }
+  .pk-help { margin-top: 28px; font-size: 12.5px; color: var(--ink-soft); background: var(--surface-2);
+    border: 1px dashed var(--line); border-radius: 8px; padding: 10px 14px; }
+  .pk-help b { color: var(--ink-2); }
 </style>
 </head>
 <body>
 
 <div class="pk-wrap">
+  <div class="pk-top"><span id="theme-mount"></span></div>
   <div class="pk-head">
     <h1>🔧 模板工坊</h1>
     <p>把你自己律所的 docx 模板打包进工作台 · 纯本机处理，模板不上传</p>
@@ -356,11 +366,11 @@
     html += '<table class="tag-table"><thead><tr><th style="width:120px">占位符</th><th style="width:150px">字段含义</th><th>原文 → 替换后</th></tr></thead><tbody>';
     okList.forEach(function (it) {
       html += "<tr><td><code>{" + esc(it.field) + "}</code></td><td>" + esc(it.desc || prettify(it.field)) + "</td>"
-        + '<td style="font-size:12.5px"><s style="color:#999">' + esc(it.find) + '</s><br>→ ' + esc(it.replace) + "</td></tr>";
+        + '<td style="font-size:12.5px"><s style="color:var(--ink-faint)">' + esc(it.find) + '</s><br>→ ' + esc(it.replace) + "</td></tr>";
     });
     html += "</tbody></table>";
     if (missList.length) {
-      html += '<p class="pk-msg" style="color:#b45309;margin:8px 0">⚠️ 以下未能自动定位（Word 可能拆分了文字），请在 Word 中手动处理：</p><table class="tag-table"><tbody>';
+      html += '<p class="pk-msg" style="color:var(--warn);margin:8px 0">⚠️ 以下未能自动定位（Word 可能拆分了文字），请在 Word 中手动处理：</p><table class="tag-table"><tbody>';
       missList.forEach(function (it) {
         html += "<tr><td><code>{" + esc(it.field || "?") + "}</code></td><td>" + esc(it.desc || "") + '</td><td style="font-size:12.5px">' + esc((it.find || "").slice(0, 60)) + "</td></tr>";
       });

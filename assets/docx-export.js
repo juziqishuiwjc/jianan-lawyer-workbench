@@ -220,20 +220,20 @@
   function docToHtml(doc) {
     var out = ['<h1 style="font-size:22px">' + inlineHtml(doc.title) + "</h1>"];
     (doc.meta || []).forEach(function (m) {
-      out.push('<p style="color:#888;font-size:12.5px">' + inlineHtml(m) + "</p>");
+      out.push('<p style="color:var(--ink-faint,#888);font-size:12.5px">' + inlineHtml(m) + "</p>");
     });
     (doc.sections || []).forEach(function (s) {
-      if (s.h) out.push("<" + (s.h3 ? "h3" : "h2") + " style='font-size:16px;margin-top:18px;border-left:4px solid #c9a227;padding-left:8px'>" + inlineHtml(s.h) + "</" + (s.h3 ? "h3" : "h2") + ">");
+      if (s.h) out.push("<" + (s.h3 ? "h3" : "h2") + " style='font-size:16px;margin-top:18px;border-left:4px solid var(--gold,#c9a227);padding-left:8px'>" + inlineHtml(s.h) + "</" + (s.h3 ? "h3" : "h2") + ">");
       (s.paras || []).forEach(function (p) { out.push("<p style='line-height:1.75'>" + inlineHtml(p) + "</p>"); });
       (s.items || []).forEach(function (it) {
         out.push("<p style='margin:4px 0 4px 16px;line-height:1.7'>" + (String(it).indexOf("[ ]") === 0 ? "□ " : "• ") + inlineHtml(String(it).replace(/^\[( |x)\]\s*/, "")) + "</p>");
       });
-      if (s.quote) out.push("<blockquote style='color:#666;border-left:3px solid #ddd;margin:8px 0;padding:2px 12px;background:#f7f8fa'>" + inlineHtml(s.quote) + "</blockquote>");
+      if (s.quote) out.push("<blockquote style='color:var(--ink-soft,#666);border-left:3px solid var(--gold,#ddd);margin:8px 0;padding:2px 12px;background:var(--gold-soft,#f7f8fa)'>" + inlineHtml(s.quote) + "</blockquote>");
       if (s.table) {
         out.push("<table style='border-collapse:collapse;margin:8px 0'>");
-        out.push("<tr>" + s.table.head.map(function (h) { return "<th style='border:1px solid #ccc;padding:5px 10px;background:#f0ede4'>" + inlineHtml(h) + "</th>"; }).join("") + "</tr>");
+        out.push("<tr>" + s.table.head.map(function (h) { return "<th style='border:1px solid var(--line,#ccc);padding:5px 10px;background:var(--surface-3,#f0ede4)'>" + inlineHtml(h) + "</th>"; }).join("") + "</tr>");
         s.table.rows.forEach(function (r) {
-          out.push("<tr>" + r.map(function (c) { return "<td style='border:1px solid #ccc;padding:5px 10px'>" + inlineHtml(c) + "</td>"; }).join("") + "</tr>");
+          out.push("<tr>" + r.map(function (c) { return "<td style='border:1px solid var(--line,#ccc);padding:5px 10px'>" + inlineHtml(c) + "</td>"; }).join("") + "</tr>");
         });
         out.push("</table>");
       }

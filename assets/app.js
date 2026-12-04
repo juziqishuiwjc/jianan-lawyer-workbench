@@ -25,27 +25,53 @@
   var LS_CUSTOM_LINKS = "jantai_custom_links";
   var LS_SCHEDULE = "jantai_schedule";
 
+  /* 看守所导航数据（data/tools-data.js，与工具页共用一套坐标）——通讯录渲染前按需加载 */
+  function ensureToolsData(cb) {
+    if (window.TOOLS_DATA) return cb();
+    var s = document.createElement("script");
+    s.src = "data/tools-data.js";
+    s.onload = cb;
+    s.onerror = cb;
+    document.head.appendChild(s);
+  }
+
   /* ============================================================
    * Tab 路由（hash 方式，刷新 / 分享链接均保持）
    * ============================================================ */
-  var TABS = ["tools", "delegate", "sftb", "contacts", "nav", "schedule", "xingshi"];
+  var TABS = ["tools", "delegate", "sftb", "contacts", "nav", "schedule", "xingshi", "about"];
   var TAB_META = {
     nav:       { title: "常用网站", desc: "吉安律师日常办案常用入口（25 个实测可达）" },
-    contacts:  { title: "便携通讯录", desc: "法院 / 检察院 / 公安 / 法官座机 / 看守所 / 鉴定 / 公证" },
+    contacts:  { title: "吉安公检法便携通讯录", desc: "法院 / 检察院 / 公安 / 法官座机 / 看守所 / 鉴定 / 公证 · 部门分机一键拨打" },
     schedule:  { title: "开庭时间表", desc: "数据只存本机浏览器；到期自动倒计时" },
     delegate:  { title: "委托手续", desc: "律所官方模板：四类型一键生成 + 会见介绍信 + 立案登记表" },
     sftb:      { title: "示范文本", desc: "最高法 67 类起诉状答辩状示范文本（法〔2025〕82 号），点击即下载" },
     tools:     { title: "律师工具", desc: "刑事 · 民商事 · 行政 · 非诉 · AI 助手，产出一键导出 Word" },
-    xingshi:   { title: "刑事会见", desc: "首次会见提纲（37 天节点 + AI 定制）+ 看守所会见须知；法条检索用 LawRefBook" }
+    xingshi:   { title: "刑事会见提纲", desc: "首次会见提纲（37 天节点 + AI 定制）+ 看守所会见须知；法条检索用 LawRefBook" },
+    about:     { title: "关于 · 共建", desc: "数据备份 · 提数据 / 提建议 / 提需求 · 网站介绍" }
   };
 
+  function updateActiveClasses(tab) {
+    $$(".nav-item, .bottom-nav a").forEach(function (a) {
+      var on = a.dataset.tab === tab;
+      /* tools Tab 有多个侧栏入口（律师工具 / 案件案例分析…）：高亮跟随当前条线 */
+      if (on && tab === "tools" && window.JantaiTools) {
+        var cur = window.JantaiTools.currentLine ? window.JantaiTools.currentLine() : "";
+        var lineHits = $$(".nav-item[data-tab=tools][data-line]");
+        var matched = lineHits.some(function (x) { return x.dataset.line === cur; });
+        on = a.dataset.line ? a.dataset.line === cur : !matched;
+      }
+      a.classList.toggle("active", on);
+    });
+  }
+
   function switchTab(tab) {
-    if (TABS.indexOf(tab) < 0) tab = "nav";
+    if (TABS.indexOf(tab) < 0) tab = "tools";
     $$(".tab-panel").forEach(function (p) { p.classList.add("hidden"); });
     $("#tab-" + tab).classList.remove("hidden");
-    $$(".nav-item, .bottom-nav a").forEach(function (a) {
-      a.classList.toggle("active", a.dataset.tab === tab);
-    });
+    /* 切页回到顶部：否则在 A 页滚到一半切到 B 页会停在半空，看不到开头 */
+    var mainEl = document.querySelector(".main");
+    if (mainEl) mainEl.scrollTop = 0;
+    updateActiveClasses(tab);
     // 顶栏联动
     var meta = TAB_META[tab] || {};
     var t = $("#tb-page-title"), d = $("#tb-page-desc");
@@ -68,10 +94,13 @@
     if (tab === "xingshi" && window.JantaiXingshi) {
       window.JantaiXingshi.onShow();
     }
+    /* 模块懒初始化可能同步改了 tools 的当前条线（如亮点入口 showLine），再刷一次高亮 */
+    if (tab === "tools") updateActiveClasses(tab);
   }
 
   function routeFromHash() {
-    switchTab((location.hash || "#nav").replace("#", ""));
+    /* 没带 hash 时默认进「律师工具」（最有用的页），而不是外链导航 */
+    switchTab((location.hash || "#tools").replace("#", ""));
   }
 
   /* ============================================================
@@ -114,7 +143,7 @@
       links.forEach(function (l, i) {
         var isCustom = !!g.custom;
         html += '<a class="link-card' + (isCustom ? " custom-card" : "") +
-          '" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">' +
+          '" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(l.url) + '">' +
           '<div class="lc-name">' + esc(l.name) + "</div>" +
           '<div class="lc-desc">' + esc(l.desc || "") + "</div>" +
           '<div class="lc-url">' + esc(l.url) + "</div>" +
@@ -154,21 +183,49 @@
       renderLinks();
     });
 
-    $("#btn-add-link").addEventListener("click", function () {
-      var name = prompt("网址名称：\n例：人民法院律师服务平台");
-      if (!name) return;
-      var url = prompt("网址（请带 http/https 前缀）：\n例：https://example.com");
-      if (!url) return;
-      if (!/^https?:\/\//i.test(url)) {
-        alert("网址必须以 http:// 或 https:// 开头，请重新添加。");
-        return;
-      }
-      var desc = prompt("一句话说明（可留空）：") || "";
-      var custom = store.get(LS_CUSTOM_LINKS, []);
-      custom.push({ name: name.trim(), url: url.trim(), desc: desc.trim() });
-      store.set(LS_CUSTOM_LINKS, custom);
-      renderLinks();
-    });
+    /* 添加网址：页内表单（不再用浏览器 prompt 弹窗） */
+    var form = $("#link-form");
+    var btnAdd = $("#btn-add-link");
+    var msg = $("#lf-msg");
+    function showMsg(text, isErr) {
+      if (!msg) return;
+      msg.textContent = text;
+      msg.classList.toggle("err", !!isErr);
+      msg.classList.remove("hidden");
+    }
+    if (btnAdd && form) {
+      btnAdd.addEventListener("click", function () {
+        form.classList.toggle("hidden");
+        if (!form.classList.contains("hidden")) {
+          msg.classList.add("hidden");
+          $("#lf-name").focus();
+        }
+      });
+      $("#lf-cancel").addEventListener("click", function () {
+        form.classList.add("hidden");
+        form.reset();
+        msg.classList.add("hidden");
+      });
+      form.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var name = $("#lf-name").value.trim();
+        var url = $("#lf-url").value.trim();
+        var desc = $("#lf-desc").value.trim();
+        if (!name || !url) { showMsg("名称和网址都要填。", true); return; }
+        if (!/^https?:\/\//i.test(url)) {
+          showMsg("网址必须以 http:// 或 https:// 开头。", true);
+          $("#lf-url").focus();
+          return;
+        }
+        var custom = store.get(LS_CUSTOM_LINKS, []);
+        custom.push({ name: name, url: url, desc: desc });
+        store.set(LS_CUSTOM_LINKS, custom);
+        form.reset();
+        form.classList.add("hidden");
+        msg.classList.add("hidden");
+        renderLinks();
+      });
+    }
   }
 
   /* ============================================================
@@ -188,15 +245,15 @@
   };
   var TYPE_COLORS = {
     court: "var(--c-court)",
-    procuratorate: "#b91c1c",
-    police: "#1d4ed8",
+    procuratorate: "var(--c-procuratorate)",
+    police: "var(--c-police)",
     judge: "var(--c-judge)",
     detention: "var(--c-detention)",
     prison: "var(--c-prison)",
     lawyer: "var(--c-lawyer)",
     forensic: "var(--c-forensic)",
     notary: "var(--c-notary)",
-    arbitration: "#0f766e"
+    arbitration: "var(--c-arbitration)"
   };
 
   var contactQuery = "";
@@ -217,6 +274,28 @@
     return hay.indexOf(q) > -1;
   }
 
+  /* 备注里的「部门 + 号码」拆成可一键拨打的行
+     例：立案庭8210353；刑一庭8211502 刑二庭8211525 → [{dept:立案庭, nums:8210353}, …] */
+  function deptRows(note, mainPhone) {
+    if (!note) return [];
+    var area = "";
+    var m = String(mainPhone || "").match(/^(0\d{2,3})-?/);
+    if (m) area = m[1];
+    var re = /([\u4e00-\u9fa5（）()A-Za-z·]{2,14})[\s:：]*((?:\d{3,4}-)?\d{7,8}(?:\s*[/／、]\s*(?:\d{3,4}-)?\d{7,8})*)/g;
+    var out = [];
+    var mm, guard = 0;
+    while ((mm = re.exec(String(note))) !== null && guard++ < 40) {
+      var dept = mm[1].trim();
+      if (/^[（(].*[)）]$/.test(dept)) dept = dept.slice(1, -1);   /* 整体是括号的才去括号 */
+      if (!dept || /^(电话|号码|见|转|分机)$/.test(dept)) continue;
+      var nums = mm[2].split(/\s*[/／、]\s*/);
+      var first = nums[0].replace(/-/g, "");
+      var tel = (area && first.indexOf("0") !== 0) ? area + first : first;
+      out.push({ dept: dept, nums: nums.join(" / "), tel: tel });
+    }
+    return out;
+  }
+
   function renderContacts() {
     var box = $("#contacts-container");
     var emptyMsg = $("#contacts-empty");
@@ -231,7 +310,7 @@
 
     var html = "";
     list.forEach(function (c) {
-      var color = TYPE_COLORS[c.type] || "var(--blue-700)";
+      var color = TYPE_COLORS[c.type] || "var(--accent)";
       html += '<div class="contact-card" style="--type-color:' + color + '">' +
         '<span class="cc-type">' + esc(TYPE_NAMES[c.type] || "其他") + "</span>" +
         '<div class="cc-name">' + esc((c.title ? c.title + " " : "") + c.name) + "</div>";
@@ -247,34 +326,63 @@
 
       // 座机
       if (c.phone) {
-        html += '<div class="cc-row">座机 <a class="cc-tel" href="tel:' + esc(c.phone) + '">' +
+        html += '<div class="cc-row"><span class="cc-lb">座机</span><a class="cc-tel" href="tel:' + esc(c.phone) + '">📞 ' +
           esc(c.phone) + "</a>" +
           '<button class="cc-copy" data-copy="' + esc(c.phone) + '">复制</button></div>';
       }
       // 手机
       if (c.mobile) {
-        html += '<div class="cc-row">手机 <a class="cc-tel" href="tel:' + esc(c.mobile.replace(/[^0-9+]/g, "")) + '">' +
+        html += '<div class="cc-row"><span class="cc-lb">手机</span><a class="cc-tel" href="tel:' + esc(c.mobile.replace(/[^0-9+]/g, "")) + '">📞 ' +
           esc(c.mobile) + "</a>" +
           '<button class="cc-copy" data-copy="' + esc(c.mobile) + '">复制</button></div>';
       }
       // 地址
       if (c.addr) {
-        html += '<div class="cc-row">地址 <span>' + esc(c.addr) + "</span></div>";
+        html += '<div class="cc-row"><span class="cc-lb">地址</span><span>' + esc(c.addr) + "</span></div>";
       }
       // 执业领域
       if (c.field) {
-        html += '<div class="cc-row">领域 <span>' + esc(c.field) + "</span></div>";
+        html += '<div class="cc-row"><span class="cc-lb">领域</span><span>' + esc(c.field) + "</span></div>";
       }
       // 区域
       if (c.area) {
-        html += '<div class="cc-row">区域 <span>' + esc(c.area) + "</span></div>";
+        html += '<div class="cc-row"><span class="cc-lb">区域</span><span>' + esc(c.area) + "</span></div>";
       }
       // 数据截止（来源批次时间，用于判断数据新鲜度）
       if (c.asOf) {
-        html += '<div class="cc-row">📅 数据截止 <span>' + esc(c.asOf) + "</span></div>";
+        html += '<div class="cc-row"><span class="cc-lb">数据截止</span><span>' + esc(c.asOf) + "</span></div>";
       }
-      if (c.note) {
+      // 备注：把「部门 + 号码」拆成可一键拨打的分机行
+      var pairs = deptRows(c.note, c.phone);
+      if (pairs.length) {
+        html += '<div class="cc-depts">';
+        pairs.forEach(function (p) {
+          html += '<div class="cc-dept"><span class="cc-dname">' + esc(p.dept) + '</span>'
+            + '<a class="cc-dtel" href="tel:' + esc(p.tel) + '">📞 ' + esc(p.nums) + '</a></div>';
+        });
+        html += '</div>';
+        html += '<details class="cc-note-raw"><summary></summary><div>' + esc(c.note) + '</div></details>';
+      } else if (c.note) {
         html += '<div class="cc-note">' + esc(c.note) + "</div>";
+      }
+      // 法院卡：聚合提示本院法官座机条数（法官明细在「法官座机」分类里）
+      if (c.type === "court") {
+        var jc = allContacts().filter(function (x) {
+          if (x.type !== "judge" || !x.court) return false;
+          return x.court.indexOf(c.name) > -1 || c.name.indexOf(x.court) > -1;
+        }).length;
+        if (jc) html += '<div class="cc-aggr">🔒 本院法官座机 <b>' + jc + "</b> 条 · 切「法官座机」分类查看</div>";
+      }
+      // 看守所卡：高德 / 百度一键导航（与工具页「看守所导航」同一套坐标）
+      if (c.type === "detention" && window.JantaiTools && window.JantaiTools.kssNav) {
+        var nv = window.JantaiTools.kssNav(c.name);
+        if (nv) {
+          html += '<div class="cc-navbtns">'
+            + '<a class="btn btn-sm cc-nav" href="' + esc(nv.amap) + '" target="_blank" rel="noopener">🧭 高德导航</a>'
+            + '<a class="btn btn-sm cc-nav" href="' + esc(nv.baidu) + '" target="_blank" rel="noopener">百度导航</a>'
+            + (nv.exact ? "" : '<span class="cc-nav-tip">按名称搜索</span>')
+            + "</div>";
+        }
       }
       html += "</div>";
     });
@@ -478,6 +586,19 @@
       }
     });
 
+    /* 空状态里的大按钮：与工具栏「＋ 添加开庭」同一动作 */
+    var emptyAdd = $("#btn-empty-add");
+    if (emptyAdd) {
+      emptyAdd.addEventListener("click", function () {
+        clearForm();
+        $("#schedule-form").classList.remove("hidden");
+        $("#f-case").focus();
+      });
+    }
+
+    var ics = $("#btn-ics");
+    if (ics) ics.addEventListener("click", exportIcs);
+
     $("#btn-cancel-form").addEventListener("click", function () {
       $("#schedule-form").classList.add("hidden");
     });
@@ -526,6 +647,98 @@
   }
 
   /* ============================================================
+   * 导出到日历（.ics）：手机 / 电脑日历可直接导入，提前 2 小时提醒
+   * ============================================================ */
+  function pad2(n) { return String(n).padStart(2, "0"); }
+  function icsEsc(s) {
+    return String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  }
+  function nextDayStr(dateStr) {
+    var d = new Date(dateStr + "T00:00:00");
+    d.setDate(d.getDate() + 1);
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+  function exportIcs() {
+    var list = store.get(LS_SCHEDULE, []);
+    var today = todayStr();
+    var items = list.filter(function (h) { return h.date >= today; });
+    if (!items.length) {
+      alert("没有「未开庭」的记录可以导出。先添加一条开庭记录吧。");
+      return;
+    }
+    var L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//JiAn Lawyer Workbench//CN",
+             "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:开庭提醒"];
+    items.forEach(function (h) {
+      var d = h.date.replace(/-/g, "");
+      var loc = [h.court, h.room].filter(Boolean).join(" ");
+      var desc = [
+        h.judge ? "法官/承办人：" + h.judge : "",
+        h.client ? "委托人：" + h.client : "",
+        h.note ? "备注：" + h.note : ""
+      ].filter(Boolean).join("\n");
+      L.push("BEGIN:VEVENT");
+      L.push("UID:" + h.id + "@jantai-workbench");
+      L.push("DTSTAMP:" + today.replace(/-/g, "") + "T000000");
+      if (h.time) {
+        var t = h.time.split(":");
+        var endH = (parseInt(t[0], 10) + 2) % 24;
+        L.push("DTSTART:" + d + "T" + pad2(t[0]) + pad2(t[1]) + "00");
+        L.push("DTEND:" + d + "T" + pad2(endH) + pad2(t[1]) + "00");
+      } else {
+        L.push("DTSTART;VALUE=DATE:" + d);
+        L.push("DTEND;VALUE=DATE:" + nextDayStr(h.date).replace(/-/g, ""));
+      }
+      L.push("SUMMARY:" + icsEsc("开庭：" + h.caseName));
+      if (loc) L.push("LOCATION:" + icsEsc(loc));
+      if (desc) L.push("DESCRIPTION:" + icsEsc(desc));
+      L.push("BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:开庭提醒", "END:VALARM");
+      L.push("END:VEVENT");
+    });
+    L.push("END:VCALENDAR");
+
+    var blob = new Blob([L.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "开庭提醒_" + today + ".ics";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 300);
+  }
+
+  /* ============================================================
+   * 对外接口（全局搜索 / 备份模块用）
+   * ============================================================ */
+  function applyQuery(tab, q) {
+    var map = { nav: "#link-search", contacts: "#contact-search", schedule: "#schedule-search", sftb: "#sftb-search" };
+    var sel = map[tab];
+    if (!sel) return;
+    if (tab === "contacts") {
+      /* 全局搜索进来时把分类切回「全部」，否则结果可能被分类过滤掉 */
+      $$("#contact-chips .chip").forEach(function (c) { c.classList.toggle("active", c.dataset.type === "all"); });
+      contactType = "all";
+    }
+    var el = $(sel);
+    if (!el) return;
+    el.value = q;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    try { el.focus(); } catch (e) {}
+  }
+
+  window.JantaiApp = {
+    goto: function (tab, query) {
+      switchTab(tab);
+      if (query) applyQuery(tab, query);
+    },
+    contacts: allContacts,
+    links: getAllLinks,
+    schedule: function () { return store.get(LS_SCHEDULE, []); },
+    store: store
+  };
+
+  /* tools.js 每次渲染后调用：同步侧栏高亮到当前条线 */
+  window.JantaiAppNavSync = function () { updateActiveClasses("tools"); };
+
+  /* ============================================================
    * 初始化
    * ============================================================ */
   function updateScheduleBadge() {
@@ -543,7 +756,14 @@
 
     $$(".nav-item, .bottom-nav a").forEach(function (a) {
       a.addEventListener("click", function () {
-        switchTab(a.dataset.tab);
+        var tab = a.dataset.tab;
+        /* tools 有多个侧栏入口：亮点入口先切到指定条线（带 data-tool 则直接打开该工具），普通入口回工作台首页 */
+        if (tab === "tools" && window.JantaiTools) {
+          if (a.dataset.line && a.dataset.tool && window.JantaiTools.open) window.JantaiTools.open(a.dataset.line, a.dataset.tool);
+          else if (a.dataset.line && window.JantaiTools.showLine) window.JantaiTools.showLine(a.dataset.line);
+          else if (window.JantaiTools.showGrid) window.JantaiTools.showGrid();
+        }
+        switchTab(tab);
       });
     });
 
@@ -554,12 +774,22 @@
       });
     }
 
+    /* 品牌区点击 → 回工作台首页 */
+    var brand = $("#brand-home");
+    if (brand) {
+      brand.addEventListener("click", function () {
+        if (window.JantaiTools && window.JantaiTools.showGrid) window.JantaiTools.showGrid();
+        location.hash = "#tools";
+        switchTab("tools");
+      });
+    }
+
     bindLinksUI();
     bindContactsUI();
     bindScheduleUI();
 
     renderLinks();
-    renderContacts();
+    ensureToolsData(renderContacts);
     renderSchedule();
     routeFromHash();
     updateScheduleBadge();

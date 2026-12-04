@@ -31,14 +31,6 @@
   var DS_MODEL = "deepseek-chat";
   var DS_KEY_URL = "https://platform.deepseek.com/api_keys";
 
-  /* 元典全家桶（法律 AI，注册即用，链接收录在设置面板底部） */
-  var YUANDIAN_LINKS = [
-    { name: "元典智库", url: "https://chineselaw.com", desc: "1.7 亿+公开案例智能检索、裁判数据分析（法律搜索引擎）" },
-    { name: "元典问达", url: "https://www.ailaw.cn", desc: "法律大模型问答：案例洞察 / 法规研究 / 全网观点 / 知识+" },
-    { name: "AutoClaw-元典", url: "https://open.chineselaw.com/autoclaw/apply", desc: "Word / WPS 里的法律智能体（GLM-Legal + 元典法律数据），可审合同、写文书" },
-    { name: "元典开放平台", url: "https://open.chineselaw.com", desc: "法律 AI API / MCP：法规·案例·企业·证券·幻觉校验（按量积分计费）" }
-  ];
-
   /* ================= 全所共享体验通道（可选，不入库定向分发） =================
    * data/ai-shared.js（.gitignore 排除）定义 window.AI_SHARED：
    *   单 Key：  { key: "sk-…", note: "…" }
@@ -154,7 +146,7 @@
     html += '<div class="ai-simple-box">';
     html += '<p class="ai-step">① 打开 DeepSeek 开放平台，注册账号并创建 API Key：'
       + '<a href="' + DS_KEY_URL + '" target="_blank" rel="noopener noreferrer">platform.deepseek.com/api_keys ↗</a>'
-      + ' <span style="color:#6b7280">（新用户注册即送额度，价格约 1 元/百万字，很便宜）</span></p>';
+      + ' <span style="color:var(--ink-soft)">（新用户注册即送额度，价格约 1 元/百万字，很便宜）</span></p>';
     html += '<p class="ai-step">② 把 Key（sk- 开头）粘贴到下面，点「保存」——搞定，所有 AI 功能立刻可用：</p>';
     html += '<div class="ai-simple-row">'
       + '<input type="password" id="ai-key-input" class="search-input" placeholder="粘贴你的 DeepSeek API Key（sk-…）" value="' + esc(getKey()) + '" autocomplete="off">'
@@ -164,16 +156,48 @@
     html += '<p class="status" id="ai-test-status" style="margin:10px 0 0">'
       + (getKey() ? "✅ 已配置 DeepSeek Key（本机存储）" : (s ? "当前使用共享体验通道，填入自己的 Key 后优先用你的" : "尚未配置，粘贴 Key 后点保存")) + '</p>';
     html += '</div>';
-    html += '<p class="hint" style="margin-top:12px">🔒 Key 只保存在<b>你自己的浏览器</b>里，本项目无后端、不上传、不共享；调用费用走你自己的 DeepSeek 账户。'
-      + 'AI 生成内容<b>仅供参考，不构成法律意见</b>，引用前务必人工核对法条与案例。</p>';
-    /* 元典全家桶（法律 AI，注册即用，与 DeepSeek 无关） */
-    html += '<h4 style="margin:18px 0 10px">法律 AI 一键直达（元典全家桶）</h4>';
-    html += '<div class="ai-links">';
-    YUANDIAN_LINKS.forEach(function (l) {
-      html += '<a class="ai-link-card" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">'
-        + '<b>' + esc(l.name) + ' ↗</b><span>' + esc(l.desc) + '</span></a>';
-    });
+
+    /* 法律检索 Key（北大法宝 / 元典）：给 AI 喂真实法条，防幻觉 */
+    var lc = window.JantaiLegal ? window.JantaiLegal.cfg() : {};
+    html += '<div class="ai-simple-box" style="margin-top:14px">';
+    html += '<p class="ai-step" style="margin-bottom:6px"><b>⚖️ 法律检索 Key（选配，强烈建议）</b>——配了任一家，案件案例分析、AI 定制提纲'
+      + '会<b>先从官方数据库检索真实法条与类案，再交给大模型分析</b>，从源头压住幻觉。'
+      + '不配也能用，但纯模型分析<b>可能编造法条</b>，必须逐条人工核对。</p>';
+    html += '<div class="ai-simple-row" style="margin-bottom:8px">'
+      + '<input type="password" id="ai-key-yuandian" class="search-input" placeholder="元典开放平台 Key（open.chineselaw.com，sk-…）" value="' + esc(lc.yuandian || "") + '" autocomplete="off">'
+      + '<button class="btn" id="ai-test-yuandian">测试</button>'
+      + '</div>';
+    html += '<div class="ai-simple-row">'
+      + '<input type="password" id="ai-key-pkulaw" class="search-input" placeholder="北大法宝 API Key（网页端暂不支持直连，预留）" value="' + esc(lc.pkulaw || "") + '" autocomplete="off">'
+      + '<button class="btn" id="ai-test-pkulaw">测试</button>'
+      + '</div>';
+    html += '<div class="ai-simple-row" style="margin-top:8px">'
+      + '<button class="btn btn-primary" id="ai-legal-save">保存检索 Key</button>'
+      + '<span class="status" id="ai-legal-status" style="flex:1">'
+      + (window.JantaiLegal && window.JantaiLegal.hasAny()
+        ? "✅ 已配置（" + window.JantaiLegal.providers().map(function (p) { return p === "pkulaw" ? "北大法宝" : "元典"; }).join("、") + "）——检索增强已启用"
+        : "尚未配置：分析类功能会用「仅模型」模式并有幻觉警示") + '</span>'
+      + '</div>';
+    html += '<p class="hint" style="margin:8px 0 0;font-size:11.5px">🔑 两家 Key 均只存本机浏览器。元典开放平台 open.chineselaw.com（注册按量计费）网页直连实测可用；北大法宝 API 网关暂不允许网页直连（预留，所内采购可找维护者开通后跟进）。注册/获取渠道见下方「官方注册入口」。</p>';
     html += '</div>';
+
+    /* 官方注册入口 + 邀请（注册双方各得积分，作者也有 —— 支持一下作者） */
+    html += '<h4 style="margin:18px 0 10px">⚖️ 法律检索官方注册入口（配上面的 Key 用）</h4>';
+    html += '<div class="ai-links">';
+    html += '<a class="ai-link-card" href="https://mcp.pkulaw.com/i/W443DERE" target="_blank" rel="noopener noreferrer">'
+      + '<b>🎁 北大法宝 MCP · 邀请注册 ↗</b>'
+      + '<span>我在用北大法宝 MCP——在 AI 里查法规和类案，每条引用都能溯源到法宝原文。新用户注册并绑定即得 <b>10,000 积分</b>（作者也得 1 万，感谢支持）</span></a>';
+    html += '<a class="ai-link-card" href="https://open.chineselaw.com/" target="_blank" rel="noopener noreferrer">'
+      + '<b>元典开放平台 · 官方注册 ↗</b>'
+      + '<span>法律 AI API / MCP：法规·案例·企业·证券·幻觉校验（按量积分计费）。官网直接注册，<b>无邀请码</b></span></a>';
+    html += '<a class="ai-link-card" href="https://www.pkulaw.com" target="_blank" rel="noopener noreferrer">'
+      + '<b>北大法宝官网 ↗</b><span>pkulaw.com · 法规 / 类案官方数据库（网页版查询）</span></a>';
+    html += '<a class="ai-link-card" href="https://chineselaw.com" target="_blank" rel="noopener noreferrer">'
+      + '<b>元典智库 ↗</b><span>chineselaw.com · 1.7 亿+公开案例智能检索（网页版查询）</span></a>';
+    html += '</div>';
+
+    html += '<p class="hint" style="margin-top:12px">🔒 所有 Key 只保存在<b>你自己的浏览器</b>里，本项目无后端、不上传、不共享；调用费用走你自己的账户。'
+      + 'AI 生成内容<b>仅供参考，不构成法律意见</b>，引用前务必人工核对法条与案例。</p>';
     return html;
   }
 
@@ -184,28 +208,68 @@
       var kv = $("#ai-key-input").value.trim();
       var st = $("#ai-test-status");
       if (!kv) {
-        if (st) { st.textContent = "请先粘贴 Key（sk- 开头）"; st.style.color = "#dc2626"; }
+        if (st) { st.textContent = "请先粘贴 Key（sk- 开头）"; st.style.color = "var(--danger)"; }
         return;
       }
       saveKey(kv);
-      if (st) { st.textContent = "✅ 已保存，AI 功能已全部启用（会见提纲页可见「🤖 AI 定制提纲」按钮）"; st.style.color = "var(--ok,#16a34a)"; }
+      if (st) { st.textContent = "✅ 已保存，AI 功能已全部启用（会见提纲页可见「🤖 AI 定制提纲」按钮）"; st.style.color = "var(--ok)"; }
     });
     if (test) test.addEventListener("click", function () {
       var st = $("#ai-test-status");
       var kv = $("#ai-key-input").value.trim();
       if (kv) saveKey(kv);
       if (!effective()) {
-        if (st) { st.textContent = "请先粘贴 Key（sk- 开头）"; st.style.color = "#dc2626"; }
+        if (st) { st.textContent = "请先粘贴 Key（sk- 开头）"; st.style.color = "var(--danger)"; }
         return;
       }
       if (st) { st.textContent = "⏳ 正在连接 DeepSeek…"; st.style.color = ""; }
       chat([{ role: "user", content: "回复「连通」两个字" }], { temperature: 0, timeout: 30000 })
         .then(function (txt) {
-          if (st) { st.textContent = "✅ 连通成功，模型回复：" + String(txt || "").slice(0, 40) + " —— AI 功能已就绪"; st.style.color = "var(--ok,#16a34a)"; }
+          if (st) { st.textContent = "✅ 连通成功，模型回复：" + String(txt || "").slice(0, 40) + " —— AI 功能已就绪"; st.style.color = "var(--ok)"; }
         })
         .catch(function (e) {
-          if (st) { st.textContent = "❌ " + e.message; st.style.color = "#dc2626"; }
+          if (st) { st.textContent = "❌ " + e.message; st.style.color = "var(--danger)"; }
         });
+    });
+
+    /* ===== 法律检索 Key（北大法宝 / 元典）：保存 + 连通测试 ===== */
+    if (!window.JantaiLegal) return;
+    var legalSave = $("#ai-legal-save");
+    var legalSt = $("#ai-legal-status");
+    function saveLegal() {
+      var c = {
+        pkulaw: ($("#ai-key-pkulaw").value || "").trim(),
+        yuandian: ($("#ai-key-yuandian").value || "").trim()
+      };
+      window.JantaiLegal.save(c);
+      var names = window.JantaiLegal.providers().map(function (p) { return p === "pkulaw" ? "北大法宝" : "元典"; });
+      if (legalSt) {
+        legalSt.textContent = names.length
+          ? "✅ 已保存（" + names.join("、") + "）——案件案例分析 / AI 定制提纲已启用检索增强"
+          : "已清空检索 Key：分析类功能回到「仅模型」模式（注意幻觉）";
+        legalSt.style.color = names.length ? "var(--ok)" : "var(--warn)";
+      }
+    }
+    if (legalSave) legalSave.addEventListener("click", saveLegal);
+    var tp = $("#ai-test-pkulaw");
+    if (tp) tp.addEventListener("click", function () {
+      saveLegal();
+      if (legalSt) { legalSt.textContent = "⏳ 正在连接北大法宝网关…"; legalSt.style.color = ""; }
+      window.JantaiLegal.test("pkulaw").then(function (m) {
+        if (legalSt) { legalSt.textContent = m; legalSt.style.color = "var(--ok)"; }
+      }).catch(function (e) {
+        if (legalSt) { legalSt.textContent = "❌ " + e.message; legalSt.style.color = "var(--danger)"; }
+      });
+    });
+    var ty = $("#ai-test-yuandian");
+    if (ty) ty.addEventListener("click", function () {
+      saveLegal();
+      if (legalSt) { legalSt.textContent = "⏳ 正在连接元典开放平台…"; legalSt.style.color = ""; }
+      window.JantaiLegal.test("yuandian").then(function (m) {
+        if (legalSt) { legalSt.textContent = m; legalSt.style.color = "var(--ok)"; }
+      }).catch(function (e) {
+        if (legalSt) { legalSt.textContent = "❌ " + e.message; legalSt.style.color = "var(--danger)"; }
+      });
     });
   }
 
@@ -215,22 +279,22 @@
     var st = document.createElement("style");
     st.id = "jantai-ai-style";
     st.textContent = [
-      ".ai-shared-banner { background:linear-gradient(135deg,#ecfdf5,#d1fae5); border:1px solid #a7f3d0;",
-      "  border-radius:12px; padding:12px 16px; margin-bottom:14px; font-size:13.5px; line-height:1.7; color:#065f46; }",
-      ".ai-simple-box { background:#fff; border:1px solid var(--line,#e5e9f2); border-radius:12px; padding:16px 18px; }",
-      ".ai-step { font-size:13.5px; line-height:1.8; margin:0 0 10px; color:#1f2937; }",
-      ".ai-step a { color:var(--accent,#1d4ed8); font-weight:600; }",
+      ".ai-shared-banner { background:var(--ok-soft); border:1px solid var(--line);",
+      "  border-radius:12px; padding:12px 16px; margin-bottom:14px; font-size:13.5px; line-height:1.7; color:var(--ok); }",
+      ".ai-simple-box { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }",
+      ".ai-step { font-size:13.5px; line-height:1.8; margin:0 0 10px; color:var(--ink); }",
+      ".ai-step a { color:var(--accent); font-weight:600; }",
       ".ai-simple-row { display:flex; gap:9px; }",
       ".ai-simple-row .search-input { flex:1; min-width:0; }",
       ".ai-simple-row .btn { white-space:nowrap; }",
       ".ai-links { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; }",
-      ".ai-link-card { display:flex; flex-direction:column; gap:4px; padding:12px 14px; background:#fff;",
-      "  border:1px solid var(--line,#e5e9f2); border-radius:12px; text-decoration:none; transition:all .12s; }",
-      ".ai-link-card:hover { border-color:var(--accent,#1d4ed8); box-shadow:0 3px 12px rgba(29,78,216,.10); transform:translateY(-1px); }",
-      ".ai-link-card b { font-size:13.5px; color:var(--accent,#1d4ed8); }",
-      ".ai-link-card span { font-size:12px; color:#6b7280; line-height:1.55; }",
+      ".ai-link-card { display:flex; flex-direction:column; gap:4px; padding:12px 14px; background:var(--card);",
+      "  border:1px solid var(--line); border-radius:12px; text-decoration:none; transition:all .12s; }",
+      ".ai-link-card:hover { border-color:var(--accent); box-shadow:var(--shadow-sm,0 3px 12px rgba(0,0,0,.08)); transform:translateY(-1px); }",
+      ".ai-link-card b { font-size:13.5px; color:var(--accent); }",
+      ".ai-link-card span { font-size:12px; color:var(--ink-soft); line-height:1.55; }",
       ".ai-tag { display:inline-flex; align-items:center; gap:3px; font-size:10.5px; font-weight:700;",
-      "  color:#7c3aed; background:#f3e8ff; border:1px solid #e2d5fb; border-radius:999px; padding:2px 9px;",
+      "  color:var(--accent); background:var(--accent-soft); border:1px solid var(--line); border-radius:999px; padding:2px 9px;",
       "  vertical-align:middle; cursor:help; }",
       "@media (max-width:760px){ .ai-simple-row { flex-direction:column; } .ai-simple-row .btn { width:100%; } }"
     ].join("\n");

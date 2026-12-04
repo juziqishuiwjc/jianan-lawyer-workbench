@@ -8,6 +8,8 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚖️</text></svg>">
 <link rel="stylesheet" href="assets/vendor/pico.min.css">
 <link rel="stylesheet" href="assets/style.css">
+<!-- 主题：在 <head> 同步执行，避免首屏闪烁（存储键:jantai_theme） -->
+<script src="assets/theme.js"></script>
 </head>
 <body>
 
@@ -15,7 +17,7 @@
 
   <!-- ============ 左侧导航 ============ -->
   <aside class="sidebar">
-    <div class="brand">
+    <div class="brand" id="brand-home" title="点击回到工作台首页">
       <div class="brand-mark">⚖️</div>
       <div class="brand-text">
         <b>吉安律师工作台</b>
@@ -25,13 +27,19 @@
 
     <nav class="nav">
       <div class="nav-group">办案</div>
-      <a class="nav-item" href="#tools" data-tab="tools"><i>🧰</i><span class="nv-txt"><b>律师工具</b><small>办案必备 · 一键出稿</small></span></a>
+      <a class="nav-item" href="#tools" data-tab="tools"><i>🧰</i><span class="nv-txt"><b>律师工具</b><small>27 个工具 · 一键出稿</small></span></a>
+      <div class="nav-group">亮点</div>
+      <a class="nav-item" href="#contacts" data-tab="contacts"><i>📒</i><span class="nv-txt"><b>吉安公检法便携通讯录</b><small>全市公检法 · 部门分机一键拨打</small></span></a>
+      <a class="nav-item" href="#sftb" data-tab="sftb"><i>📑</i><span class="nv-txt"><b>起诉状答辩状示范文本</b><small>最高法 67 类 · 免 AI · 一键下载 Word</small></span></a>
       <a class="nav-item" href="#delegate" data-tab="delegate"><i>📄</i><span class="nv-txt"><b>委托手续一键生成</b><small>刑辩 · 民事 · 仲裁 · 30 秒出全套</small></span></a>
-      <a class="nav-item" href="#sftb" data-tab="sftb"><i>📑</i><span class="nv-txt"><b>起诉状答辩状示范文本</b><small>最高法 67 类 · 一键下载 Word</small></span></a>
+      <a class="nav-item" href="#tools" data-tab="tools" data-line="criminal" data-tool="nav"><i>🧭</i><span class="nv-txt"><b>看守所定位导航</b><small>全市 13 所 · 高德 / 百度一键直达</small></span></a>
+      <a class="nav-item" href="#xingshi" data-tab="xingshi"><i>🕯️</i><span class="nv-txt"><b>刑事会见提纲一键生成</b><small>讲案情即出提纲 · 需 AI · 37 天节点</small></span></a>
+      <a class="nav-item" href="#tools" data-tab="tools" data-line="analysis"><i>📊</i><span class="nv-txt"><b>案件案例分析</b><small>民商事 · 行政 · 需 AI+检索 Key</small></span></a>
       <div class="nav-group">日常</div>
-      <a class="nav-item" href="#contacts" data-tab="contacts"><i>📒</i><span class="nv-txt"><b>便捷通讯录</b><small>吉安全市 · 办案联络必备</small></span></a>
       <a class="nav-item" href="#nav" data-tab="nav"><i>🧭</i><span class="nv-txt"><b>常用网站</b><small>25 个实测可达 · 一键直达</small></span></a>
       <a class="nav-item" href="#schedule" data-tab="schedule"><i>📅</i><span class="nv-txt"><b>开庭时间表</b><small>自动倒计时 · 不错过庭审</small></span><em id="nav-badge-schedule" class="nav-badge hidden"></em></a>
+      <div class="nav-group">关于</div>
+      <a class="nav-item" href="#about" data-tab="about"><i>💬</i><span class="nv-txt"><b>关于 · 共建</b><small>全部免费 · 提数据 / 提建议 / 备份</small></span></a>
     </nav>
 
     <div class="sidebar-foot">
@@ -46,11 +54,17 @@
     <header class="topbar">
       <button class="menu-btn" id="menu-btn" aria-label="菜单">☰</button>
       <div class="tb-title">
-        <h1 id="tb-page-title">常用网站</h1>
-        <p id="tb-page-desc">吉安律师日常办案常用入口</p>
+        <h1 id="tb-page-title">律师工具</h1>
+        <p id="tb-page-desc">刑事 · 民商事 · 行政 · 非诉 · AI 助手，产出一键导出 Word</p>
+      </div>
+      <div class="gs" id="gs">
+        <input type="search" id="gs-input" class="gs-input" placeholder="搜工具 / 单位 / 网址 / 案由 / 开庭…" autocomplete="off" aria-label="全局搜索">
+        <kbd class="gs-kbd">Ctrl K</kbd>
+        <div class="gs-panel hidden" id="gs-panel"></div>
       </div>
       <div class="tb-side">
-        <span class="tb-badge">🔒 本机运行 · 不上传</span>
+        <span class="tb-badge free">全部免费</span>
+        <span id="theme-mount"></span>
       </div>
     </header>
 
@@ -60,9 +74,25 @@
       <section id="tab-nav" class="tab-panel">
         <div class="toolbar">
           <input type="search" id="link-search" class="search-input" placeholder="搜索网站名称或功能说明…">
-          <button id="btn-add-link" class="btn">＋ 添加网址</button>
+          <button id="btn-add-link" class="btn btn-primary">＋ 添加网址</button>
         </div>
-        <p class="hint">自定义网址只保存在你自己的浏览器（localStorage），换电脑不会跟走；下方内置网址由维护者统一更新。</p>
+
+        <!-- 添加网址：页内表单（不再用浏览器弹窗） -->
+        <form id="link-form" class="card link-form hidden">
+          <h3>＋ 添加自己的常用网址</h3>
+          <div class="form-grid">
+            <label>网址名称 <em>*</em><input type="text" id="lf-name" required placeholder="如：人民法院律师服务平台"></label>
+            <label>网址 <em>*</em><input type="url" id="lf-url" required placeholder="https://…（必须带 http/https）"></label>
+            <label class="full">一句话说明（可留空）<input type="text" id="lf-desc" placeholder="如：查案件进展、提交材料"></label>
+          </div>
+          <p class="form-msg hidden" id="lf-msg"></p>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">保存</button>
+            <button type="button" id="lf-cancel" class="btn">取消</button>
+            <span class="form-tip">只保存在你自己的浏览器里，换电脑不会跟走。</span>
+          </div>
+        </form>
+
         <div id="links-container"></div>
       </section>
 
@@ -93,6 +123,7 @@
       <section id="tab-schedule" class="tab-panel hidden">
         <div class="toolbar">
           <input type="search" id="schedule-search" class="search-input" placeholder="按案件 / 法院 / 法官筛选…">
+          <button id="btn-ics" class="btn" title="把未开庭的记录导出成日历文件，手机/电脑日历可直接导入并提醒">📅 导出到日历</button>
           <button id="btn-toggle-form" class="btn btn-primary">＋ 添加开庭</button>
         </div>
 
@@ -116,7 +147,13 @@
         </form>
 
         <div id="schedule-container"></div>
-        <p id="schedule-empty" class="empty hidden">还没有开庭记录。点右上角「＋ 添加开庭」录入第一条。</p>
+        <div id="schedule-empty" class="empty hidden">
+          <div class="empty-ic">📅</div>
+          <div class="empty-title">还没有开庭记录</div>
+          <p class="empty-sub">把开庭日期记进来，页面会自动倒计时，快开庭时在左侧显示红色提醒。<br>例如：<b>张三涉嫌诈骗罪</b> · 2026-12-20 09:00 · 吉州区人民法院 · 第三审判庭</p>
+          <button class="btn btn-primary btn-lg" id="btn-empty-add">＋ 添加第一条开庭</button>
+          <p class="empty-tip">🔒 记录只存在你这台电脑的浏览器里；想换电脑或防丢失，去「关于 · 共建」页导出备份。</p>
+        </div>
       </section>
 
       <!-- ============ Tab 4：委托手续生成 ============ -->
@@ -139,15 +176,83 @@
         <div id="sftb-main"></div>
       </section>
 
-      <!-- ============ 页脚：公检法公开数据收集（群策群力，所有 Tab 底部可见） ============ -->
-      <footer class="foot-collect" id="foot-collect">
-        <div class="fc-body">
-          <div class="fc-title">📮 公检法公开数据收集 · 群策群力</div>
-          <p class="fc-desc">工作台的通讯录全靠吉安律师共建：<b>法院 / 检察院 / 公安 / 看守所 / 监狱 / 仲裁委 / 司法鉴定 / 公证处</b>等机构的<b>公开电话、地址、办公时间</b>有变动或缺失，欢迎随手上传图片或文字（不限张数、不限字数）。提交后由维护者统一核对、整理、更新到工作台。</p>
-          <p class="fc-tip">🔒 只收公开机构信息，请勿提交法官 / 书记员个人手机号、律师个人手机号等内部敏感数据。本页无后端，你填的内容只在你自己浏览器处理，不上传任何服务器。</p>
+      <!-- ============ Tab 8：关于 · 共建（网站介绍 / 提数据提建议 / 数据备份，独立成页，不占其他 Tab） ============ -->
+      <section id="tab-about" class="tab-panel hidden">
+
+        <!-- ① 数据备份（放在最上面：这是唯一会丢的东西） -->
+        <div class="card bk-card">
+          <h3>💾 数据备份 <span class="hint">开庭记录、自定义网址、委托手续填写内容与历史、自定义模板</span></h3>
+          <div class="bk-body">
+            <p class="bk-lead">这些数据<b>只存在你这台电脑的浏览器里</b>——清缓存、换电脑、重装系统都会丢。<b>建议每周点一次「导出备份」</b>，把文件存到网盘或 U 盘。</p>
+            <div class="bk-actions">
+              <button class="btn btn-primary" id="btn-backup-export">⬇ 导出备份文件</button>
+              <button class="btn" id="btn-backup-import">⬆ 从备份文件恢复</button>
+              <input type="file" id="backup-file" accept=".json,application/json" hidden>
+              <span class="bk-status" id="bk-status"></span>
+            </div>
+            <p class="bk-note">🔒 备份文件只在你本机生成和读取，不上传任何服务器。<b>API Key 不进备份</b>（恢复后需重新粘贴）。</p>
+          </div>
         </div>
-        <a class="fc-btn" href="collect.html">📮 去提交 / 上传图片文字</a>
-      </footer>
+
+        <!-- ② 共建收集 -->
+        <div class="foot-collect" id="foot-collect">
+          <div class="fc-body">
+            <div class="fc-title">📮 共建收集 · 群策群力</div>
+            <p class="fc-desc"><b>① 补数据</b>：法院 / 检察院 / 公安 / 看守所 / 监狱 / 仲裁委 / 司法鉴定 / 公证处等机构的<b>公开电话、地址、办公时间</b>有变动或缺失，随手发文字或图片（不限张数、不限字数），由维护者核对后统一更新。<b>② 提建议</b>：工作台哪里不好用、想加什么功能，尽管提——<b>能加的会加</b>。<b>③ 专属定制</b>：律所 / 团队有定制需求也可以提，<b>作者可以增加或专属定制</b>。</p>
+            <p class="fc-tip">🔒 数据类只收公开机构信息，请勿提交法官 / 书记员个人手机号、律师个人手机号等内部敏感数据；提建议不需要填个人信息。收集页纯本机处理，无后端、不上传。</p>
+          </div>
+          <a class="fc-btn" href="collect.html">📮 提数据 / 提建议 / 提需求</a>
+        </div>
+
+        <!-- ③ 关于本工作台 -->
+        <section class="about" id="about">
+          <div class="ab-head">
+            <div class="ab-kicker">About · 关于本工作台</div>
+            <h2>吉安律师工作台</h2>
+            <p class="ab-lead">为吉安律师日常办案做的<b>一站式工具箱</b>：常用网站导航、便携通讯录、开庭时间表、委托手续一键生成、律师工具（刑事 / 民商事 / 行政 / 非诉 / 破产）、最高法示范文本库、AI 助手。<b>纯静态网页，双击即用，无需安装、无需注册、不联网也能用</b>——打开浏览器就是干活的地方。</p>
+          </div>
+
+          <div class="ab-grid">
+            <div class="ab-card">
+              <div class="ab-ic">🆓</div>
+              <h3>全部免费</h3>
+              <p>所有功能<b>免费使用</b>，无会员、无广告、无内购。代码开源可查，律所也可以自己部署一份。</p>
+            </div>
+            <div class="ab-card">
+              <div class="ab-ic">🔑</div>
+              <h3>AI 功能自配 Key</h3>
+              <p>带「🤖 AI」标识的功能（如 AI 定制会见提纲、债权申报公告生成）需律师<b>自行配置大模型 API Key</b>（如 DeepSeek）。Key 只存在你自己的浏览器里，调用费用自理。</p>
+            </div>
+            <div class="ab-card">
+              <div class="ab-ic">🔒</div>
+              <h3>数据只存本机</h3>
+              <p>开庭时间表、自定义网址、API Key、生成历史全部保存在<b>你自己的浏览器</b>，本项目无后端、不上传、不共享。</p>
+            </div>
+          </div>
+
+          <div class="ab-credits">
+            <div class="ab-credit">
+              <span class="ab-label">作者</span>
+              <b>王吉成 律师</b>
+              <span class="ab-sub">江西吉泰律师事务所</span>
+            </div>
+            <div class="ab-credit">
+              <span class="ab-label">参与</span>
+              <b>吉安市全体律师同仁</b>
+              <span class="ab-sub">通讯录与数据由全市律师群策群力共建，持续补充更新</span>
+            </div>
+            <div class="ab-credit">
+              <span class="ab-label">共建</span>
+              <b>欢迎你来添砖加瓦</b>
+              <span class="ab-sub">补数据、提建议、提定制需求，点上方「📮」提交</span>
+            </div>
+          </div>
+
+          <p class="ab-note">⚖️ 说明：本工作台产出的文书、清单、计算结果均为<b>通用工作底稿</b>，不构成法律意见；引用的法条、期限、赔偿标准请以官方最新文本为准，办案使用前务必人工复核。</p>
+        </section>
+
+        <p class="colophon">吉安律师工作台 · 开源免费 · <b>作者：江西吉泰律师事务所 王吉成律师</b> · 参与：吉安市全体律师同仁</p>
+      </section>
 
     </main>
   </div>
@@ -157,6 +262,7 @@
 <nav class="bottom-nav" id="bottom-nav">
   <a href="#tools" data-tab="tools"><i>🧰</i><span>工具</span></a>
   <a href="#delegate" data-tab="delegate"><i>📄</i><span>委托</span></a>
+  <a href="#sftb" data-tab="sftb"><i>📑</i><span>文本</span></a>
   <a href="#contacts" data-tab="contacts"><i>📒</i><span>通讯录</span></a>
   <a href="#nav" data-tab="nav"><i>🧭</i><span>网站</span></a>
   <a href="#schedule" data-tab="schedule"><i>📅</i><span>开庭</span></a>
@@ -179,11 +285,14 @@
 <script src="data/ai-shared.js"></script>
 <script src="assets/app.js"></script>
 <script src="assets/ai.js"></script>
+<script src="assets/legal-api.js"></script>
 <script src="assets/delegate.js"></script>
 <script src="assets/docx-export.js"></script>
 <script src="assets/tools.js"></script>
 <script src="assets/xingshi.js"></script>
 <script src="data/sftb-index.js"></script>
 <script src="assets/sftb.js"></script>
+<script src="assets/search.js"></script>
+<script src="assets/backup.js"></script>
 </body>
 </html>

@@ -27,34 +27,39 @@
     var st = document.createElement("style");
     st.id = "sftb-style";
     st.textContent = [
-      ".sftb-pagehead { margin:0 0 14px; }",
-      ".sftb-pagehead h2 { margin:0 0 5px; font-size:19px; color:#0f172a; letter-spacing:.2px; }",
-      ".sftb-pagehead p { margin:0; font-size:13px; color:#64748b; }",
-      ".sftb-meta { background:#fff; border:1px solid var(--line,#e5e9f2); border-radius:12px; padding:14px 16px; margin-bottom:14px; font-size:13.5px; line-height:1.75; }",
-      ".sftb-meta b { color:var(--accent,#1d4ed8); }",
-      ".sftb-meta .dim { color:#6b7280; font-size:12.5px; }",
+      ".sftb-brief { margin:0 0 10px; font-size:13.5px; color:var(--ink-2); line-height:1.7; }",
+      ".sftb-brief b { color:var(--ink); }",
+      ".sftb-meta { background:var(--card); border:1px solid var(--line); border-radius:var(--radius,12px); padding:10px 16px; margin-bottom:14px; font-size:13px; line-height:1.75; color:var(--ink-2); }",
+      ".sftb-meta > summary { cursor:pointer; font-size:13px; font-weight:600; color:var(--accent); list-style:none; }",
+      ".sftb-meta > summary::-webkit-details-marker { display:none; }",
+      ".sftb-meta > summary::after { content:' ▾'; }",
+      ".sftb-meta[open] > summary::after { content:' ▴'; }",
+      ".sftb-meta p { margin:8px 0 0; }",
+      ".sftb-meta b { color:var(--accent); }",
+      ".sftb-meta .dim { color:var(--ink-soft); font-size:12.5px; }",
       ".sftb-toolbar { display:flex; gap:10px; margin-bottom:14px; }",
       ".sftb-toolbar .search-input { flex:1; }",
-      ".sftb-group { background:#fff; border:1px solid var(--line,#e5e9f2); border-radius:12px; margin-bottom:10px; overflow:hidden; }",
+      ".sftb-group { background:var(--card); border:1px solid var(--line); border-radius:var(--radius,12px); margin-bottom:10px; overflow:hidden; box-shadow:var(--shadow-xs); transition:border-color .18s, box-shadow .18s; }",
+      ".sftb-group:hover { border-color:var(--gold-line); }",
       ".sftb-head { display:flex; align-items:center; gap:10px; padding:12px 16px; cursor:pointer; user-select:none; }",
-      ".sftb-head:hover { background:#f6f9fd; }",
-      ".sftb-head .nm { font-weight:700; font-size:14.5px; color:#1f2937; }",
-      ".sftb-head .ct { font-size:11.5px; color:#6b7280; background:#f1f5f9; border-radius:999px; padding:2px 9px; }",
-      ".sftb-head .ar { margin-left:auto; color:#9ca3af; transition:transform .15s; font-size:12px; }",
+      ".sftb-head:hover { background:var(--surface-2); }",
+      ".sftb-head .nm { font-weight:700; font-size:14.5px; color:var(--ink); }",
+      ".sftb-head .ct { font-size:11.5px; color:var(--ink-soft); background:var(--surface-3); border-radius:999px; padding:2px 9px; }",
+      ".sftb-head .ar { margin-left:auto; color:var(--ink-faint); transition:transform .15s; font-size:12px; }",
       ".sftb-group.open .sftb-head .ar { transform:rotate(90deg); }",
-      ".sftb-cases { display:none; border-top:1px solid var(--line,#e5e9f2); padding:10px 12px 12px; }",
+      ".sftb-cases { display:none; border-top:1px solid var(--line); padding:10px 12px 12px; }",
       ".sftb-group.open .sftb-cases { display:block; }",
-      ".sftb-case { padding:9px 6px; border-bottom:1px dashed #eef1f8; }",
+      ".sftb-case { padding:9px 6px; border-bottom:1px dashed var(--line-soft); }",
       ".sftb-case:last-child { border-bottom:none; }",
-      ".sftb-case .cn { font-size:13.5px; color:#111827; margin-bottom:7px; font-weight:600; }",
+      ".sftb-case .cn { font-size:13.5px; color:var(--ink); margin-bottom:7px; font-weight:600; }",
       ".sftb-files { display:flex; flex-wrap:wrap; gap:7px; }",
-      ".sftb-file { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; color:#334155;",
-      "  background:#f8fafc; border:1px solid #dbe3ef; border-radius:999px; padding:5px 12px;",
+      ".sftb-file { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; color:var(--ink-2);",
+      "  background:var(--surface-2); border:1px solid var(--line); border-radius:999px; padding:5px 12px;",
       "  text-decoration:none; transition:all .12s; }",
-      ".sftb-file:hover { background:var(--accent,#1d4ed8); color:#fff; border-color:var(--accent,#1d4ed8); }",
-      ".sftb-file.inst { color:#7c3aed; border-color:#e2d5fb; background:#faf7ff; }",
-      ".sftb-file.inst:hover { background:#7c3aed; color:#fff; border-color:#7c3aed; }",
-      ".sftb-empty { text-align:center; color:#9ca3af; padding:34px 0; font-size:13.5px; }",
+      ".sftb-file:hover { background:var(--accent-solid); color:var(--on-accent); border-color:var(--accent-solid); }",
+      ".sftb-file.inst { color:var(--accent-ink); border-color:var(--line); background:var(--accent-soft); }",
+      ".sftb-file.inst:hover { background:var(--accent-solid); color:var(--on-accent); border-color:var(--accent-solid); }",
+      ".sftb-empty { text-align:center; color:var(--ink-faint); padding:34px 0; font-size:13.5px; }",
       "@media (max-width:760px) { .sftb-toolbar { flex-wrap:wrap; } .sftb-toolbar .btn { width:100%; } }"
     ].join("\n");
     document.head.appendChild(st);
@@ -97,17 +102,14 @@
     var root = $("#sftb-main");
     if (!root) return;
     root.innerHTML =
-      '<div class="sftb-pagehead">' +
-      '  <h2>📑 起诉状答辩状示范文本</h2>' +
-      '  <p>最高人民法院 · 司法部 · 中华全国律师协会联合发布 · ' + data.meta.totalCases + ' 类案由 ' + data.meta.totalFiles + ' 份官方 Word 文本 · 点击「⬇ 下载」直接获取</p>' +
-      '</div>' +
-      '<div class="sftb-meta">' +
-      '  <b>📐 法〔2025〕82 号</b>：最高人民法院、司法部、中华全国律师协会《部分案件起诉状答辩状示范文本》，' +
+      '<p class="sftb-brief">最高人民法院 · 司法部 · 中华全国律师协会联合发布 · <b>' + data.meta.totalCases + ' 类案由 ' + data.meta.totalFiles + ' 份官方 Word</b> · 点「⬇ 下载」直接获取</p>' +
+      '<details class="sftb-meta"><summary>📐 依据与使用说明（法〔2025〕82 号）</summary>' +
+      '  <p><b>法〔2025〕82 号</b>：最高人民法院、司法部、中华全国律师协会《部分案件起诉状答辩状示范文本》，' +
       '  覆盖刑事（自诉）、民事、商事、知识产权、海事、行政、环境资源、国家赔偿、执行九大领域 <b>' + data.meta.totalCases + ' 类案由</b>，' +
-      '  自 <b>2025-07-14</b> 起在全国法院全面推广使用。' +
-      '  <div class="dim">本地内置 ' + data.meta.totalFiles + ' 份官方 docx（含起诉状 / 答辩状 / 申请书及对应实例），点击「⬇ 下载」即获取 Word 文件，离线可用。' +
-      '  使用原则：「积极引导、尊重选择」——法院不得以强制应用示范文本为由拒收依法应受理的案件。</div>' +
-      '</div>' +
+      '  自 <b>2025-07-14</b> 起在全国法院全面推广使用。</p>' +
+      '  <p class="dim">本地内置 ' + data.meta.totalFiles + ' 份官方 docx（含起诉状 / 答辩状 / 申请书及对应实例），点击「⬇ 下载」即获取 Word 文件，离线可用。' +
+      '  使用原则：「积极引导、尊重选择」——法院不得以强制应用示范文本为由拒收依法应受理的案件。</p>' +
+      '</details>' +
       '<div class="sftb-toolbar">' +
       '  <input type="search" id="sftb-search" class="search-input" placeholder="搜索案由，如：离婚 / 民间借贷 / 行政处罚 / 执行…">' +
       '  <button id="btn-sftb-toggle" class="btn">全部展开</button>' +
