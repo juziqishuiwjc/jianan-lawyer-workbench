@@ -1,8 +1,8 @@
 # 🚀 部署指引（新加坡腾讯云轻量 · 免备案）
 
-> 本工作台是**纯静态站**，部署 = 把公开文件传到任意静态空间。
-> 本指引针对作者的新加坡腾讯云轻量服务器（OpenClaw 同机）——境外服务器，**无需备案**。
-> ⚠️ 待办：等域名解析好之后，按下面步骤执行即可（脚本已备好）。
+> ✅ **已于 2026-12-04 部署上线**：`https://lvshigongzuotai.legalwjc.com`（Let's Encrypt 证书，HTTP 强制跳 HTTPS，隐私文件双保险 404）
+> nginx 站点配置留档：`deploy/lvshigongzuotai.legalwjc.com.conf`（证书续期由 certbot 自动完成，conf 不用动）
+> 后续更新只需重跑：`.\deploy\deploy-sg.ps1 -Domain "lvshigongzuotai.legalwjc.com"`
 
 ---
 
