@@ -82,6 +82,7 @@
       { id: "fee", icon: "💰", name: "管理人报酬计算", desc: "法释〔2007〕9 号第 2 条七档分段（12%～0.5%）", tool: true }
     ],
     ai: [
+      { id: "chat", icon: "💬", name: "AI 法律问答（Chatbot）", desc: "像和 DeepSeek 网页端一样自由提问：联网搜索 · 读链接 · 多轮追问，回答附引用来源（需官方 Key）", tool: true, ai: true },
       { id: "setting", icon: "🔑", name: "AI 接入设置", desc: "配置你自己的大模型 API Key（本机存储不上传）· 一键测试连通 · 费用自理", tool: true, aiSetting: true }
     ]
   };
@@ -271,6 +272,10 @@
       var m = window.JantaiAI.mountSetting();
       return html + '<div class="card dg-form-card" id="ai-setting-panel">' + m.html + "</div>";
     }
+    /* AI 法律问答：特判渲染聊天界面（多轮对话，无「生成」按钮） */
+    if (LINE === "ai" && TOOL === "chat") {
+      return html + renderChatView();
+    }
     /* 看守所导航：非文档生成型工具，特判渲染 */
     if (LINE === "criminal" && TOOL === "nav") {
       return html + renderKssNav();
@@ -290,6 +295,79 @@
       + '<div class="card" id="t-preview" style="max-height:70vh;overflow:auto"></div>'
       + "</div></div>";
     return html;
+  }
+
+  /* ================= AI 法律问答（Chatbot，多轮对话） ================= */
+  var chatMsgs = [];   /* 会话消息（仅本页面会话内，刷新即清空） */
+
+  function renderChatMd(s) {
+    return esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^#{1,4}\s*(.+)$/gm, "<b>$1</b>").replace(/\n/g, "<br>");
+  }
+
+  function renderChatView() {
+    var ok = window.JantaiAI && window.JantaiAI.ready();
+    var web = ok && window.JantaiAI.webToolsAvailable && window.JantaiAI.webToolsAvailable();
+    var html = '<div class="card chat-wrap" id="chat-wrap">';
+    html += '<div class="chat-head">💬 AI 法律问答'
+      + (web ? '<span class="chat-webtag">🌐 联网检索已开启</span>' : '')
+      + '<button type="button" class="btn btn-sm chat-clear" id="chat-clear">清空对话</button></div>';
+    if (!ok) {
+      html += '<div class="chat-body"><p class="privacy-banner">⚠️ 尚未配置 AI Key——请先在下方「🔑 AI 接入设置」粘贴你的 DeepSeek Key（官方 sk- Key 还能联网检索法规并附引用）。</p></div></div>';
+      return html;
+    }
+    html += '<div class="chat-body"><div class="chat-msgs" id="chat-msgs">';
+    if (!chatMsgs.length) {
+      html += '<div class="chat-empty">随便问，试试：<br>· 起草一份货款催告函（欠款 5 万元，2025 年 1 月到期）<br>· 交通事故伤残鉴定的流程和时限？<br>· 检索「竞业限制」的最新规定，附来源<br>· 帮我分析这份合同的违约风险点（可贴文字）</div>';
+    } else {
+      chatMsgs.forEach(function (m) {
+        html += '<div class="chat-msg ' + (m.role === "user" ? "me" : "ai") + '">'
+          + '<div class="chat-role">' + (m.role === "user" ? "我" : "🤖 AI") + "</div>"
+          + '<div class="chat-text">' + renderChatMd(m.content) + "</div></div>";
+      });
+    }
+    html += "</div>";
+    html += '<div class="chat-inputrow"><textarea id="chat-input" rows="2" placeholder="输入问题，Enter 发送（Shift+Enter 换行）…"></textarea><button class="btn btn-primary" id="chat-send">发送</button></div>';
+    html += '<div class="chat-status" id="chat-status"></div>';
+    html += '<p class="hint" style="margin:8px 0 0">🤖 回答由你配置的 DeepSeek 生成' + (web ? "，<b>已联网检索并附来源</b>" : "") + '，仅供参考，不构成法律意见；对话只存在于本页面，刷新即清空。</p>';
+    html += "</div></div>";
+    return html;
+  }
+
+  function sendChat() {
+    var box = $("#chat-input");
+    var st = $("#chat-status");
+    var q = (box && box.value || "").trim();
+    if (!q) return;
+    if (!window.JantaiAI || !window.JantaiAI.ready()) {
+      if (st) { st.textContent = "⚠️ 尚未配置 AI Key——先在「🔑 AI 接入设置」粘贴 DeepSeek Key"; st.style.color = "var(--danger)"; }
+      return;
+    }
+    var web = window.JantaiAI.webToolsAvailable ? window.JantaiAI.webToolsAvailable() : false;
+    chatMsgs.push({ role: "user", content: q });
+    if (box) box.value = "";
+    render();
+    var sendBtn = $("#chat-send");
+    if (sendBtn) sendBtn.disabled = true;
+    st = $("#chat-status");
+    if (st) { st.textContent = web ? "⏳ 正在思考并联网检索…（30～90 秒属正常）" : "⏳ 正在思考…"; st.style.color = ""; }
+    var sys = "你是「吉安律师工作台」内置的法律 AI 助手，服务对象是中国执业律师。要求："
+      + "1）回答专业、直接、结构清晰：先给结论，再给依据，最后给行动建议；"
+      + "2）涉及法条、司法解释、案例时，必须基于联网检索结果回答并附来源链接；检索不到或不确定的，如实说明「未能检索到，请人工核实」，严禁编造；"
+      + "3）简体中文，Markdown 输出；"
+      + "4）结尾注明「AI 生成内容仅供参考，不构成法律意见」。";
+    var msgs = [{ role: "system", content: sys }].concat(chatMsgs);
+    window.JantaiAI.chat(msgs, { timeout: 240000, webTools: web }).then(function (txt) {
+      chatMsgs.push({ role: "assistant", content: String(txt || "").trim() });
+      render();
+      var s2 = $("#chat-status");
+      if (s2) s2.textContent = "";
+    }).catch(function (e) {
+      chatMsgs.push({ role: "assistant", content: "❌ 调用失败：" + (e && e.message ? e.message : e) + "\n\n可重试；多次失败请检查 Key / 余额，或到 AI 接入设置关闭联网检索再试。" });
+      render();
+    }).then(function () {
+      var b2 = $("#chat-send");
+      if (b2) b2.disabled = false;
+    });
   }
 
   function curTool() { return (TOOLS[LINE] || []).filter(function (t) { return t.id === TOOL; })[0] || { name: "" }; }
@@ -1414,6 +1492,21 @@
         else location.hash = "#tools";            /* hashchange → switchTab → onShow → render */
       });
     });
+    /* AI 法律问答：发送 / 清空 / 回车 */
+    var chatSend = $("#chat-send", main);
+    if (chatSend) chatSend.addEventListener("click", function () { sendChat(); });
+    var chatInput = $("#chat-input", main);
+    if (chatInput) chatInput.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); sendChat(); }
+    });
+    var chatClear = $("#chat-clear", main);
+    if (chatClear) chatClear.addEventListener("click", function () {
+      chatMsgs = [];
+      render();
+    });
+    var chatMsgsBox = $("#chat-msgs", main);
+    if (chatMsgsBox) chatMsgsBox.scrollTop = chatMsgsBox.scrollHeight;
+
     var back = $("#t-back", main);
     if (back) back.addEventListener("click", function () { TOOL = null; render(); });
     /* AI 接入设置面板：事件绑定交给 assets/ai.js（渲染已由 renderToolView 完成） */
