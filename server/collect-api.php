@@ -136,17 +136,23 @@ if (count($savedFiles)) {
 }
 @file_put_contents($destDir . '/content.txt', implode("\r\n", $lines));
 
-/* 4.2 附件 → 随机名保存，原名记 manifest */
+/* 4.2 附件 → 随机名保存，原名记 manifest；任一附件保存失败即整体报错（防止误报成功丢数据） */
 $manifest = [];
+$savedCount = 0;
 foreach ($savedFiles as $i => $sf) {
     $rand = 'f' . ($i + 1) . '_' . substr(bin2hex(random_bytes(6)), 0, 10) . '.' . $sf['ext'];
-    if (!@move_uploaded_file($sf['tmp'], $destDir . '/' . $rand)) {
-        @file_put_contents($destDir . '/' . $rand, (string)file_get_contents($sf['tmp']));
-    }
+    $saved = @move_uploaded_file($sf['tmp'], $destDir . '/' . $rand);
+    if (!$saved) { $saved = @file_put_contents($destDir . '/' . $rand, (string)file_get_contents($sf['tmp'])) !== false; }
+    if (!$saved) { out(['ok' => false, 'error' => '附件保存失败（服务器目录权限），请稍后重试或直接发到律师交流群'], 500); }
+    $savedCount++;
     $manifest[] = $rand . '  <=  ' . $sf['orig'] . '  (' . round($sf['size'] / 1024) . ' KB)';
 }
 if (count($manifest)) {
     @file_put_contents($destDir . '/manifest.txt', implode("\r\n", $manifest));
+}
+/* 4.3 文字文件写失败也校验一下（文字是核心数据） */
+if ($text !== '' && (!is_file($destDir . '/content.txt') || filesize($destDir . '/content.txt') === 0)) {
+    out(['ok' => false, 'error' => '文字保存失败（服务器目录权限），请稍后重试或直接发到律师交流群'], 500);
 }
 
 /* 5. 完成 */

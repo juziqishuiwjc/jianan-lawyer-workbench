@@ -57,3 +57,12 @@ server/                    ← 收集接口（如需服务器收集再单独部�
 - 收集页 `collect.html` 的 `COLLECT.apiUrl` 默认留空 → 律师提交走「本机打包 zip → 发群/私发」模式，无需服务器；将来想在新加坡服务器收，再给宝塔装 PHP 并部署 `server/collect-api.php`（见 `server/README.md`），把接口 URL 填进 `COLLECT.apiUrl` 即可。
 - 服务器上同机的 OpenClaw 网关只监听 127.0.0.1，本静态站不占用其端口，互不影响。
 - 后续更新：改完代码 → 重跑 `deploy\deploy-sg.ps1 -Domain <域名>` 覆盖即可（脚本为全量覆盖，律师本机数据不受影响——数据本来就在各自浏览器里）。
+
+---
+
+## 五、收集接口部署记录（2026-12-04 已完成）
+
+- PHP：apt install php-fpm php-mbstring（php8.3-fpm，socket 属主已改为 www——宝塔 nginx worker 用户是 www）
+- 接口：/www/wwwroot/jantai-collect/collect-api.php，数据目录 uploads/（属主 www-data，web 不可读）
+- nginx：站点 conf 内 location = /collect-api.php 手动 fastcgi 传参（勿用 snippets/fastcgi-php.conf，其 try_files 会 404）
+- collect.html 已填 COLLECT.apiUrl；提交失败自动回退本机打包兜底

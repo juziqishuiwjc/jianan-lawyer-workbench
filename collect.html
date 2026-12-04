@@ -132,14 +132,13 @@
   "use strict";
 
   /* ===== 维护者配置 =====
-   * apiUrl：在宝塔服务器部署 server/collect-api.php 后，把接口 URL 填到这里
-   *          （如 https://collect.你的域名/collect-api.php）——律师点「提交」直接落到你服务器，
-   *          宝塔文件管理器看 uploads/ 目录即可。留空则走「本机打包 zip → 手动转发」模式。
+   * apiUrl：直推服务器接口（已部署：新加坡服务器，落盘 /www/wwwroot/jantai-collect/uploads/）。
+   *          留空则回退「本机打包 zip → 手动转发」模式。
    * onlineFormUrl：开通在线收集表（腾讯问卷/腾讯文档收集表等）后填入 URL，
    *                页面自动出现「在线提交」入口；留空则不显示。
    * group：        汇总文件提示发到哪个群（回退模式文案用）。 */
   var COLLECT = {
-    apiUrl: "",
+    apiUrl: "https://lvshigongzuotai.legalwjc.com/collect-api.php",
     onlineFormUrl: "",
     group: "吉安律师交流①群"
   };
