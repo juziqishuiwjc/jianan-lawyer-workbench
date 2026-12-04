@@ -86,6 +86,25 @@
   }
   function ready() { return !!effective(); }
 
+  /* ================= DeepSeek 联网工具（官方「全家桶」能力） =================
+   * 官方 Chat Completions 支持 tools: [deepseek_web_search, deepseek_read_url]，
+   * 检索与读链接由 DeepSeek 服务端完成，回答自带引用来源——
+   * 只要律师配一个官方 Key，AI 分析就有真实网页依据（幻觉大幅降低）。
+   * 开关存本机（jantai_ai_config.webTools，默认开）；共享通道/第三方 base 不支持。 */
+  function webToolsEnabled() {
+    var c = cfg();
+    return c.webTools !== false;   /* 默认开启 */
+  }
+  function setWebTools(on) {
+    var c = cfg();
+    if (on) delete c.webTools; else c.webTools = false;
+    try { localStorage.setItem(LS_KEY, JSON.stringify(c)); } catch (e) {}
+  }
+  /* 是否具备联网工具条件：自配官方 Key（共享通道与第三方 base 不支持） */
+  function webToolsAvailable() {
+    return !!getKey() && webToolsEnabled();
+  }
+
   /* ================= 调用（OpenAI 兼容，非流式；共享通道失效自动轮换） ================= */
   function chat(messages, opts) { return doChat(messages, opts, 0); }
 
@@ -98,15 +117,24 @@
     var key = (eff.source === "shared") ? pickSharedKey(eff) : eff.keys[0];
     var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, opts.timeout || 120000);
+    /* DeepSeek 官方 Key + 开启联网工具时：走「全家桶」参数（联网搜索 / 读链接，服务端执行、带引用）。
+       仅官方 api.deepseek.com 支持（第三方转发 base 不支持这些工具参数，会 400）；
+       启用后 temperature 等采样参数被服务端忽略（官方文档），所以直接不传。 */
+    var useWeb = !!(opts.webTools) && webToolsEnabled() &&
+                 eff.source === "own" && eff.base.indexOf("api.deepseek.com") > -1;
+    var body = { messages: messages, stream: false };
+    if (useWeb) {
+      body.model = "deepseek-flash";
+      body.tools = [{ type: "deepseek_web_search" }, { type: "deepseek_read_url" }];
+      body.safety_check = { level: "high" };
+    } else {
+      body.model = opts.model || eff.model;
+      body.temperature = opts.temperature == null ? 0.4 : opts.temperature;
+    }
     return fetch(eff.base + "/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-      body: JSON.stringify({
-        model: opts.model || eff.model,
-        messages: messages,
-        temperature: opts.temperature == null ? 0.4 : opts.temperature,
-        stream: false
-      }),
+      body: JSON.stringify(body),
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (r) {
       clearTimeout(timer);
@@ -155,6 +183,19 @@
       + '</div>';
     html += '<p class="status" id="ai-test-status" style="margin:10px 0 0">'
       + (getKey() ? "✅ 已配置 DeepSeek Key（本机存储）" : (s ? "当前使用共享体验通道，填入自己的 Key 后优先用你的" : "尚未配置，粘贴 Key 后点保存")) + '</p>';
+    /* DeepSeek 联网工具（官方全家桶）：一个 Key 同时获得联网检索 + 读链接，引用可溯源 */
+    var wtOn = webToolsEnabled();
+    var wtAvail = webToolsAvailable();
+    html += '<div style="margin-top:12px;padding:10px 12px;background:var(--surface-2, #f6f6f6);border:1px dashed var(--line,#ddd);border-radius:10px">'
+      + '<label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.7;margin:0">'
+      + '<input type="checkbox" id="ai-webtools"' + (wtOn ? " checked" : "") + ' style="margin-top:3px">'
+      + '<span>🌐 <b>联网检索（推荐开启）</b>——分析 / 提纲生成时，DeepSeek 会自动联网查法规并<b>附引用来源</b>。'
+      + '未配元典 / 法宝 Key 时的防幻觉方案（网页级引用，权威性弱于法律专业库，务必人工核对）。'
+      + (wtAvail ? '<span style="color:var(--ok,#16a34a);font-weight:600">当前：已生效 ✓</span>'
+                 : '<span style="color:var(--ink-soft)">当前：需自配官方 DeepSeek Key 生效（共享通道 / 转发站不支持）</span>')
+      + '</span></label>'
+      + '<p class="hint" style="margin:6px 0 0;font-size:11px">开启后调用官方 deepseek-flash + deepseek_web_search / deepseek_read_url 工具，并启用内容安全审核（safety_check）。检索由 DeepSeek 服务端完成，费用走你的 DeepSeek 账户。</p>'
+      + '</div>';
     html += '</div>';
 
     /* 法律检索 Key（北大法宝 / 元典）：给 AI 喂真实法条，防幻觉 */
@@ -230,6 +271,17 @@
         .catch(function (e) {
           if (st) { st.textContent = "❌ " + e.message; st.style.color = "var(--danger)"; }
         });
+    });
+
+    /* DeepSeek 联网工具开关（默认开） */
+    var wt = $("#ai-webtools");
+    if (wt) wt.addEventListener("change", function () {
+      setWebTools(wt.checked);
+      var st = $("#ai-test-status");
+      if (st) {
+        st.textContent = wt.checked ? "✅ 已开启联网检索：分析 / 提纲会自动联网查法规并附引用（需自配官方 Key）" : "已关闭联网检索（AI 分析不联网，务必人工核对法条）";
+        st.style.color = wt.checked ? "var(--ok)" : "var(--warn)";
+      }
     });
 
     /* ===== 法律检索 Key（北大法宝 / 元典）：保存 + 连通测试 ===== */
@@ -314,6 +366,9 @@
     getKey: getKey,
     shared: shared,
     effective: effective,
+    webToolsAvailable: webToolsAvailable,
+    webToolsEnabled: webToolsEnabled,
+    setWebTools: setWebTools,
     mountSetting: mountSetting,
     ensureStyle: ensureStyle    /* 供工具卡片「🤖 AI」徽章渲染前注入样式（幂等） */
   };

@@ -324,11 +324,14 @@
     if (!b) return;
     var ok = window.JantaiAI && window.JantaiAI.ready();
     var legal = window.JantaiLegal && window.JantaiLegal.hasAny();
+    var web = window.JantaiAI && window.JantaiAI.webToolsAvailable && window.JantaiAI.webToolsAvailable();
     b.disabled = !ok;
     b.title = ok
       ? (legal
         ? "调用你配置的大模型，并先从北大法宝 / 元典检索本案罪名真实法条后再定制（防幻觉）"
-        : "调用你配置的大模型定制提纲要点（未接法律检索库，输出的法条务必人工核对）")
+        : web
+        ? "调用你配置的大模型 + 联网检索（DeepSeek 网页级引用）定制提纲，法条仍需人工核对"
+        : "调用你配置的大模型定制提纲要点（未接任何检索，输出的法条务必人工核对）")
       : "先到「律师工具 → AI 助手 → AI 接入设置」配置你的 API Key（只存本机浏览器）";
   }
 
@@ -344,12 +347,16 @@
     var brief = ($("#m-brief").value || "").trim();
     var charge = ($("#m-charge").value || "").trim();
     var detained = ($("#m-date").value || "").trim();
-    /* 检索增强：先从法宝/元典查本案罪名的真实法条，再喂给大模型（防幻觉） */
+    /* 检索增强三层：法宝/元典专业库 → DeepSeek 联网检索 → 纯模型（警示幻觉） */
     var legalReady = window.JantaiLegal && window.JantaiLegal.hasAny();
+    var webOn = !legalReady && window.JantaiAI &&
+                window.JantaiAI.webToolsAvailable && window.JantaiAI.webToolsAvailable();
     if (b) { b.disabled = true; b.textContent = "🤖 AI 生成中…"; }
     st.textContent = legalReady
       ? "⏳ 正在检索罪名法条（法宝 / 元典）并调用大模型定制…（30～60 秒属正常）"
-      : "⏳ 正在调用你配置的大模型定制提纲（20～60 秒属正常）…";
+      : (webOn
+        ? "⏳ 正在联网检索法条（DeepSeek 联网搜索）并定制提纲…（30～90 秒属正常）"
+        : "⏳ 正在调用你配置的大模型定制提纲（20～60 秒属正常）…");
     st.style.color = "";
     var groundP = (legalReady && charge)
       ? window.JantaiLegal.laws(charge + " 构成要件 立案追诉标准 量刑情节", { size: 5 }).catch(function () { return null; })
@@ -366,12 +373,16 @@
             + a.content.replace(/\s+/g, " ").slice(0, 220) + (a.url ? "（" + a.url + "）" : "") + "\n";
         });
         srcNote = "依据来源：" + (g.provider === "pkulaw" ? "北大法宝" : "元典") + "（检索到 " + g.items.length + " 条真实法条）";
+      } else if (webOn) {
+        srcNote = "联网检索（DeepSeek 网页级引用，务必核对）";
       }
       var sys = "你是一名资深刑事辩护律师的办案助理，协助准备犯罪嫌疑人首次会见提纲。规则："
         + "1）输出 Markdown 格式的会见提纲，以可执行的提问式要点为主；"
         + "2）紧密结合给定的案情与提纲底稿，突出本案特有的核实要点、程序节点与风险提示，不要泛泛而谈；"
         + "3）涉及法条必须写明法律名称与条文号：若下方提供了【检索到的法条】，只允许引用这些条文；"
-        + "未提供检索结果时，只引用确定性高的现行条文并标注「待人工核对」，不确定就不要写，严禁编造法条与案例；"
+        + (webOn
+          ? "本次已开启联网检索——涉及法条优先用联网检索工具查证官方来源并附链接，查不到或不确定的标注「待人工核对」，严禁编造；"
+          : "未提供检索结果时，只引用确定性高的现行条文并标注「待人工核对」，不确定就不要写，严禁编造法条与案例；")
         + "4）当事人一律用「某某某」指代；"
         + "5）结构参考：会见目标 → 逐项核实要点 → 程序权利告知 → 家属委托与费用确认 → 下一步动作；"
         + "6）结尾单独一行写明：「AI 生成内容仅供参考，不构成法律意见，引用前务必人工核对」。";
@@ -379,13 +390,13 @@
         + "\n\n【涉嫌罪名】" + (charge || "未确定")
         + (detained ? "\n【刑事拘留日期】" + detained + "（请据此核对刑拘→提请批捕 37 天节点）" : "")
         + (lawText ? "\n\n【检索到的本案罪名相关法条（引用只限这些，来源：" + (g.provider === "pkulaw" ? "北大法宝" : "元典") + "）】\n" + lawText
-                    : "\n\n【注意】本次未接入法律检索库：涉及法条务必标注「待人工核对」，严禁编造条号")
+                    : "\n\n【法条要求】" + (webOn ? "可用联网检索工具查证法条官方来源并附链接；查不到的标注「待人工核对」" : "未接入法律检索库：涉及法条务必标注「待人工核对」，严禁编造条号"))
         + "\n\n【工作台已生成的提纲底稿（在此基础上定制，不要简单重复）】\n" + lastOutline.md
         + "\n\n请输出定制化的首次会见提纲（Markdown）。";
       return window.JantaiAI.chat([
         { role: "system", content: sys },
         { role: "user", content: user }
-      ], { temperature: 0.5 }).then(function (txt) {
+      ], { temperature: 0.5, webTools: webOn }).then(function (txt) {
         return { txt: txt, srcNote: srcNote };
       });
     }).then(function (r) {

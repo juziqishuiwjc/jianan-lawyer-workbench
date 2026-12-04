@@ -1497,12 +1497,16 @@
   /* ================= 案件案例分析（法宝/元典检索增强，防幻觉） ================= */
   TOOL_FORMS["analysis.case"] = function () {
     var legalReady = window.JantaiLegal && window.JantaiLegal.hasAny();
+    var webReady = !legalReady && window.JantaiAI &&
+                   window.JantaiAI.webToolsAvailable && window.JantaiAI.webToolsAvailable();
     var banner = legalReady
       ? '<p class="hint" style="margin:4px 0 10px;color:var(--ok)">🛡 已配置法律检索：分析前会先从「' +
         esc((window.JantaiLegal.providers()[0] === "pkulaw" ? "北大法宝" : "元典")) +
         '」检索真实法条与类案，作为分析依据，从源头压住幻觉。</p>'
-      : '<p class="privacy-banner" style="margin:6px 0 10px">⚠️ 尚未配置法律检索 Key（北大法宝 / 元典，在「AI 助手 → AI 接入设置」里填）。' +
-        "纯靠大模型分析<b>可能编造法条（幻觉）</b>——生成的法条与案例务必逐条人工核对，或配置检索 Key 后再分析。</p>";
+      : (webReady
+      ? '<p class="hint" style="margin:4px 0 10px;color:var(--accent)">🌐 已开启 DeepSeek 联网检索：分析时会自动联网查法规并<b>附引用来源</b>（网页级引用，权威性弱于法宝/元典专业库——引用务必点开核对；配元典/法宝 Key 可升级为专业库检索）。</p>'
+      : '<p class="privacy-banner" style="margin:6px 0 10px">⚠️ 尚未配置任何检索：既没有法律专业库 Key（北大法宝 / 元典，在「AI 助手 → AI 接入设置」里填），' +
+        "DeepSeek 联网检索也未生效——纯靠大模型分析<b>可能编造法条（幻觉）</b>，生成的法条与案例务必逐条人工核对。</p>");
     return '<div class="fields" style="padding:12px 17px 6px">' + banner
       + '<div class="form-grid">'
       + '<label>案件类型<em>*</em><select id="a-type"><option value="民事">民事诉讼</option><option value="商事">商事（仲裁/诉讼）</option><option value="行政">行政诉讼</option></select></label>'
@@ -1529,14 +1533,19 @@
       return;
     }
     var legalOn = src !== "none" && window.JantaiLegal && window.JantaiLegal.hasAny();
+    /* 第二层：没配专业库 Key，但配了官方 DeepSeek Key → 开联网检索（DeepSeek 服务端查证、附引用） */
+    var webOn = !legalOn && src !== "none" && window.JantaiAI &&
+                window.JantaiAI.webToolsAvailable && window.JantaiAI.webToolsAvailable();
     st.style.color = "";
-    st.textContent = legalOn ? "⏳ 正在从法宝 / 元典检索法条与类案（约 5～20 秒）…" : "⏳ 正在调用 AI 分析（未开检索增强，注意核对法条）…";
+    st.textContent = legalOn ? "⏳ 正在从法宝 / 元典检索法条与类案（约 5～20 秒）…"
+                   : webOn   ? "⏳ 正在联网检索并调用 AI 分析（DeepSeek 联网搜索，约 30～90 秒）…"
+                             : "⏳ 正在调用 AI 分析（未开任何检索，注意核对法条）…";
     var gen = $("#t-gen");
     if (gen) gen.disabled = true;
 
     var groundP = legalOn
       ? window.JantaiLegal.ground(facts.slice(0, 400), { provider: src, size: 5 })
-      : Promise.resolve({ ok: false, lawItems: [], caseItems: [], sourceName: "", errors: ["未启用检索增强"] });
+      : Promise.resolve({ ok: false, lawItems: [], caseItems: [], sourceName: "", errors: [legalOn ? "检索失败" : (src === "none" ? "已选择不检索" : "未配置法律检索 Key")] });
 
     groundP.then(function (g) {
       var lawLines = "";
@@ -1553,12 +1562,13 @@
       });
 
       var sys = "你是资深律师的办案助理，对案件做初步分析（供承办律师参考，不构成法律意见）。硬性规则："
-        + "1）引用法条时只允许使用【检索到的法条】中出现的法律名称与条文号，逐条标注（如「依据《民法典》第188条」）；"
-        + "检索结果里没有的，写「未检索到相关法条，需人工补充检索」，严禁凭记忆编造法条号、条文内容或案例；"
-        + "2）类案只能引用【检索到的类案】；"
+        + (lawLines
+          ? "1）引用法条时只允许使用【检索到的法条】中出现的法律名称与条文号，逐条标注（如「依据《民法典》第188条」）；检索结果里没有的，写「未检索到相关法条，需人工补充检索」，严禁凭记忆编造法条号、条文内容或案例；"
+          : "1）你可以使用联网检索工具查证法律法规、司法解释与权威来源；引用时必须写明法律名称与条文号并附来源（网址/官方名称），检索不到或不确定的就如实写「未能检索到，需人工核实」，严禁凭记忆编造法条号或条文内容；")
+        + "2）类案只能引用【检索到的类案】（联网检索的裁判文书引用需附来源）；"
         + "3）当事人一律用「某甲/某乙」指代；"
         + "4）输出 Markdown，结构：一、争议焦点（2～4 个）→ 二、双方可能的请求与抗辩 → 三、初步法律分析（逐焦点展开，引用法条）→ 四、风险与不确定性 → 五、建议的下一步动作（证据补强 / 检索方向 / 程序选择）；"
-        + "5）结尾单独一行：「本分析由 AI 结合检索到的法条生成，仅供参考，不构成法律意见，使用前务必人工核对」。";
+        + "5）结尾单独一行：「本分析由 AI 结合检索结果生成，仅供参考，不构成法律意见，使用前务必人工核对」。";
       var usr = "【案件类型】" + type + "\n"
         + "【案情描述】\n" + facts + "\n"
         + (claim ? "【我方诉求 / 分析目标】" + claim + "\n" : "")
@@ -1567,11 +1577,12 @@
         + "请输出案件初步分析（Markdown）。";
       return window.JantaiAI.chat(
         [{ role: "system", content: sys }, { role: "user", content: usr }],
-        { temperature: 0.3, timeout: 240000 }
+        { temperature: 0.3, timeout: 240000, webTools: webOn && !lawLines }
       ).then(function (txt) {
         var md = /^#{1,3}\s/m.test(txt) ? String(txt).trim() : "# 案件初步分析（" + type + "）\n\n" + String(txt).trim();
         var srcLine = g.sourceName ? "依据来源：" + g.sourceName + "（法条 " + g.lawItems.length + " 条 · 类案 " + g.caseItems.length + " 篇）"
-                                   : "未启用检索增强（纯模型分析，注意幻觉）";
+                   : (webOn ? "依据来源：DeepSeek 联网检索（网页级引用，权威性弱于法宝/元典，务必点开核对）"
+                            : "未启用检索（纯模型分析，注意幻觉）");
         var refs = "";
         if (g.lawItems.length) {
           refs += "\n\n## 附：本次检索到的法条（" + g.sourceName + "）\n";
@@ -1591,8 +1602,9 @@
         var doc = window.JantaiDocx.mdToDoc(md2);
         doc.meta = ["AI 初步分析 · " + nowStr() + " · " + srcLine + " · 不构成法律意见，使用前务必人工核对"];
         showDoc(doc, "案件分析_" + type + "_" + nowStr().slice(5, 16).replace(/[\s:]/g, ""),
-          g.ok ? "✅ 分析完成（" + srcLine + "）。引用的法条已附原文链接，务必点开人工核对后再用。"
-               : "⚠️ 分析完成（未检索增强）。所有法条与案例务必人工核对，谨防幻觉。");
+          srcLine.indexOf("未启用") > -1
+            ? "⚠️ 分析完成（未检索增强）。所有法条与案例务必人工核对，谨防幻觉。"
+            : "✅ 分析完成（" + srcLine + "）。引用的法条/来源已附链接，务必点开人工核对后再用。");
       });
     }).catch(function (e) {
       st.textContent = "❌ " + (e && e.message ? e.message : String(e));
