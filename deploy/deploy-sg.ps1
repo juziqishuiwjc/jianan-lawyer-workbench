@@ -46,7 +46,7 @@ Write-Host "⏳ 上传到 $Server …"
 if ($LASTEXITCODE -ne 0) { Pop-Location; throw "scp 失败" }
 
 Write-Host "⏳ 服务器解压到 $RemoteRoot/$Domain …"
-$remote = "mkdir -p '$RemoteRoot/$Domain' && tar -xzf /tmp/jantai_deploy.tar.gz -C '$RemoteRoot/$Domain' && rm -f /tmp/jantai_deploy.tar.gz && ls '$RemoteRoot/$Domain' | head -8"
+$remote = "mkdir -p '$RemoteRoot/$Domain'; tar -xzf /tmp/jantai_deploy.tar.gz -C '$RemoteRoot/$Domain'; rm -f /tmp/jantai_deploy.tar.gz; ls '$RemoteRoot/$Domain' | head -8"
 ssh $Server $remote
 if ($LASTEXITCODE -ne 0) { Pop-Location; throw "远端解压失败" }
 

@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>吉安律师工作台 · 介绍海报</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --ink:#0F1B33; --ink2:#1D2F52; --ink3:#2A3F66;
+    --gold:#C9A063; --gold-l:#E7CE9B;
+    --paper:#F8F5EE; --card:#FFFFFF; --line:#E3DCCD;
+    --muted:#6E7689; --body:#22304A;
+  }
+  html,body{ width:210mm; height:297mm; }
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+    color:var(--body); background:var(--paper);
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  body > *{ flex:0 0 auto; }
+
+  /* ---------- 顶部 ---------- */
+  .hero{
+    position:relative; background:
+      radial-gradient(120% 90% at 85% 0%, #2B4370 0%, rgba(43,67,112,0) 58%),
+      radial-gradient(90% 80% at 0% 100%, #17274A 0%, rgba(23,39,74,0) 60%),
+      linear-gradient(135deg,#0F1B33 0%,#16233E 55%,#0D1729 100%);
+    color:#fff; padding:6.8mm 14mm 5.4mm; overflow:hidden;
+  }
+  .hero::before{
+    content:""; position:absolute; inset:0; opacity:.13;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.5) 0 1px, transparent 1px 9mm),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.5) 0 1px, transparent 1px 9mm);
+  }
+  .hero::after{
+    content:""; position:absolute; width:120mm; height:120mm; right:-46mm; top:-52mm;
+    border-radius:50%; border:1px solid rgba(201,160,99,.28);
+    box-shadow:0 0 0 12mm rgba(201,160,99,.06), 0 0 0 26mm rgba(201,160,99,.04);
+  }
+  .hero-in{ position:relative; z-index:2; }
+  .kicker{
+    display:flex; align-items:center; gap:3mm; font-size:8.2pt; letter-spacing:.12em;
+    color:var(--gold-l); margin-bottom:3.2mm;
+  }
+  .kicker .dot{ width:1.8mm; height:1.8mm; background:var(--gold); border-radius:50%; }
+  .kicker .tag{
+    margin-left:auto; font-size:7.4pt; letter-spacing:.04em; color:#E9E2D2;
+    border:1px solid rgba(201,160,99,.5); border-radius:20mm; padding:1.3mm 3.2mm;
+  }
+  h1{
+    font-family:"Source Han Serif SC","Noto Serif SC","STSong","SimSun",serif;
+    font-size:33pt; line-height:1.06; letter-spacing:.02em; font-weight:700;
+    text-shadow:0 2px 18px rgba(0,0,0,.28);
+  }
+  h1 em{ font-style:normal; color:var(--gold-l); }
+  .sub{
+    margin-top:2.8mm; font-size:12.2pt; line-height:1.45; color:#F1ECE0; font-weight:600;
+    letter-spacing:.01em;
+  }
+  .sub s{ text-decoration:none; color:var(--gold-l); }
+  .free-line{
+    margin-top:2.5mm; font-size:8.6pt; color:#B9C2D4; letter-spacing:.02em;
+  }
+  .free-line b{ color:#fff; font-weight:700; }
+  .free-line i{ font-style:normal; color:var(--gold); margin:0 2mm; }
+
+  .hero-foot{ margin-top:3.2mm; display:flex; align-items:center; gap:6mm; }
+  .urlbox{ flex:1; }
+  .quote{
+    margin-top:2.8mm; font-size:8.7pt; line-height:1.5; color:#E7CE9B; letter-spacing:.02em;
+    border-left:2px solid rgba(201,160,99,.55); padding-left:3mm;
+  }
+  .urlbox .lb{ font-size:7.2pt; letter-spacing:.18em; color:var(--gold); margin-bottom:1.8mm; }
+  .url{
+    display:inline-block; font-size:14.6pt; font-weight:700; letter-spacing:.005em;
+    color:#fff; border-bottom:1.4px solid rgba(201,160,99,.75); padding-bottom:1.4mm;
+  }
+  .urlspan{ font-size:7.8pt; color:#AEB8CB; margin-top:2.2mm; letter-spacing:.02em; line-height:1.5; }
+  .qr{
+    width:35mm; flex:0 0 35mm; background:#fff; border-radius:3mm; padding:2.4mm 2.4mm 1.8mm;
+    text-align:center; box-shadow:0 3mm 8mm rgba(0,0,0,.35);
+  }
+  .qr img{ width:100%; display:block; border-radius:1mm; }
+  .qr span{ display:block; font-size:6.8pt; color:#41506B; margin-top:1.1mm; letter-spacing:.06em; }
+
+  /* ---------- 亮点 ---------- */
+  .sec{ padding:5.6mm 14mm 0; }
+  .sec-h{ display:flex; align-items:baseline; gap:3.5mm; margin-bottom:3.4mm; }
+  .sec-h h2{
+    font-family:"Source Han Serif SC","Noto Serif SC","STSong","SimSun",serif;
+    font-size:14pt; color:var(--ink); font-weight:700; letter-spacing:.02em;
+  }
+  .sec-h .en{ font-size:6.8pt; letter-spacing:.22em; color:#A89B80; text-transform:uppercase; }
+  .sec-h .rule{ flex:1; height:1px; background:linear-gradient(90deg,var(--line),rgba(227,220,205,0)); }
+
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:2.8mm; }
+  .c{
+    background:var(--card); border:1px solid var(--line); border-radius:2.6mm;
+    padding:2.9mm 3.9mm 3.1mm; position:relative; overflow:hidden;
+    box-shadow:0 1px 2px rgba(15,27,51,.04);
+  }
+  .c::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:2.4px;
+    background:linear-gradient(180deg,var(--gold),rgba(201,160,99,.25));
+  }
+  .c .h{ display:flex; align-items:center; gap:2.2mm; margin-bottom:1.8mm; }
+  .c .ico{
+    width:6.4mm; height:6.4mm; flex:0 0 6.4mm; border-radius:1.4mm;
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(140deg,#25395F,#0F1B33); color:var(--gold-l);
+    font-size:8pt; font-weight:700; line-height:1;
+    box-shadow:0 .5mm 1.2mm rgba(15,27,51,.22);
+  }
+  .c .t{ font-size:10pt; font-weight:700; color:var(--ink); letter-spacing:.01em; }
+  .c .ai{
+    font-size:6.2pt; color:#7C5BB8; background:#F1EBFB; border:1px solid #DDD0F3;
+    border-radius:10mm; padding:.4mm 1.5mm; letter-spacing:.04em; font-weight:700;
+  }
+  .c p{ font-size:7.7pt; line-height:1.56; color:#4A5670; letter-spacing:.01em; }
+  .c p b{ color:var(--ink); font-weight:700; }
+  .c p u{ text-decoration:none; color:#9A6B1F; font-weight:700; }
+
+  /* ---------- 工具条 ---------- */
+  .tools{
+    margin:4.6mm 14mm 0; background:linear-gradient(135deg,#FDFBF6,#F4EFE3);
+    border:1px solid var(--line); border-radius:2.6mm; padding:4mm 4.6mm 4.2mm;
+    position:relative; overflow:hidden;
+  }
+  .tools::after{
+    content:""; position:absolute; right:-16mm; bottom:-22mm; width:48mm; height:48mm;
+    border-radius:50%; border:1px solid rgba(201,160,99,.35);
+  }
+  .tools .th{
+    display:flex; align-items:baseline; gap:3mm; margin-bottom:2.6mm; position:relative; z-index:2;
+  }
+  .tools .th b{
+    font-family:"Source Han Serif SC","Noto Serif SC","STSong","SimSun",serif;
+    font-size:11pt; color:var(--ink); letter-spacing:.02em;
+  }
+  .tools .th span{ font-size:7.6pt; color:#8A7C60; letter-spacing:.04em; }
+  .tools .th .r{ margin-left:auto; font-size:7pt; color:#fff; background:var(--ink);
+    border-radius:10mm; padding:.9mm 2.6mm; letter-spacing:.06em; }
+  .chips{ display:flex; flex-wrap:wrap; gap:1.6mm; position:relative; z-index:2; }
+  .chips i{
+    font-style:normal; font-size:7.4pt; color:#40506D; background:#fff;
+    border:1px solid #E0D8C6; border-radius:10mm; padding:1mm 2.4mm; letter-spacing:.01em;
+  }
+  .chips i.k{ background:var(--ink); color:#F6F1E4; border-color:var(--ink); font-weight:700; }
+
+  /* ---------- 承诺 ---------- */
+  .promise{
+    margin:3.4mm 14mm 0; display:grid; grid-template-columns:1fr 1fr 1fr; gap:3.4mm;
+  }
+  .p{ border-top:1.6px solid var(--gold); padding-top:2.6mm; }
+  .p .n{ font-size:6.8pt; letter-spacing:.2em; color:var(--gold); font-weight:700; margin-bottom:1.2mm; }
+  .p .h{ font-size:9.4pt; font-weight:700; color:var(--ink); margin-bottom:1.2mm; letter-spacing:.01em; }
+  .p .d{ font-size:7.5pt; line-height:1.55; color:#55617A; }
+
+  /* ---------- 页脚 ---------- */
+  footer{
+    margin-top:auto; background:var(--ink); color:#D8DEEA; padding:3.2mm 14mm 3.4mm;
+    position:relative; overflow:hidden;
+  }
+  footer::before{
+    content:""; position:absolute; left:0; right:0; top:0; height:1px;
+    background:linear-gradient(90deg,rgba(201,160,99,0),var(--gold),rgba(201,160,99,0));
+  }
+  .f-main{ display:flex; align-items:center; gap:4mm; }
+  .f-name{ font-size:10pt; font-weight:700; color:#fff; letter-spacing:.02em; }
+  .f-name small{ display:block; font-size:7pt; color:#93A0B8; font-weight:400; margin-top:.9mm; letter-spacing:.04em; }
+  .f-ct{ font-size:7.6pt; color:#C3CCDC; margin-left:auto; text-align:right; line-height:1.7; }
+  .f-ct b{ color:var(--gold-l); font-weight:700; letter-spacing:.02em; font-style:normal; }
+  .f-ct b.wx{ font-family:Arial,Helvetica,"Microsoft YaHei",sans-serif; font-style:normal; letter-spacing:.01em; }
+  .f-slogan{
+    margin-top:2.2mm; padding-top:2mm; border-top:1px solid rgba(255,255,255,.12);
+    font-size:8pt; color:#A9B4C8; letter-spacing:.03em; text-align:center;
+  }
+  .f-slogan b{ color:#fff; font-weight:700; }
+</style>
+</head>
+<body>
+
+  <!-- 顶部 -->
+  <div class="hero">
+    <div class="hero-in">
+      <div class="kicker">
+        <span class="dot"></span>
+        <span>JI'AN LAWYER WORKBENCH · 吉安市律师同仁 内部共享</span>
+        <span class="tag">完全免费 · 开源</span>
+      </div>
+
+      <h1>吉安<em>律师</em>工作台</h1>
+      <div class="sub">一个网页，装下吉安律师办案要用的<s>全部工具</s></div>
+      <div class="free-line">
+        <b>不用安装</b><i>·</i><b>不用注册</b><i>·</i><b>不用培训</b><i>·</i>打开浏览器就能用，手机电脑都行
+      </div>
+
+      <div class="quote">把大家踩过的坑、跑过的路、问到的电话，做成一个人人都能用的工具。</div>
+
+      <div class="hero-foot">
+        <div class="urlbox">
+          <div class="lb">网 址 / 建 议 收 藏</div>
+          <div class="url">lvshigongzuotai.legalwjc.com</div>
+          <div class="urlspan">扫码即用 · 线上为公开版，法官座机等内部数据随所内分发包另行提供</div>
+        </div>
+        <div class="qr">
+          <img src="qr.png" alt="扫码打开吉安律师工作台">
+          <span>扫码打开</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 亮点 -->
+  <div class="sec">
+    <div class="sec-h">
+      <h2>六个最常用的亮点</h2>
+      <span class="en">Highlights</span>
+      <span class="rule"></span>
+    </div>
+
+    <div class="grid">
+      <div class="c">
+        <div class="h"><span class="ico">讯</span><span class="t">吉安公检法便携通讯录</span></div>
+        <p>法院 / 检察院 / 公安 / 看守所 / 仲裁 / 鉴定等 11 类 <b>近 400 条</b>（含法官座机内部版），全字段实时搜索；部门分机自动拆行，手机点一下<u>直接拨号</u>；每条标「数据截止」，新旧一眼看出。</p>
+      </div>
+
+      <div class="c">
+        <div class="h"><span class="ico">文</span><span class="t">最高法示范文本 226 份</span></div>
+        <p>67 类起诉状 / 答辩状 / 申请书（法〔2025〕82 号）<b>官方 docx 本地内置</b>，按办案频率分组，搜案由即可点开下载，<u>离线也能用</u>。</p>
+      </div>
+
+      <div class="c">
+        <div class="h"><span class="ico">手</span><span class="t">委托手续一键生成</span></div>
+        <p>刑辩 / 民事 / 商事仲裁 / 劳动仲裁四类，勾选即出<b>全套手续＋会见介绍信＋立案登记表</b>；律所信息填一次自动记住，贵所有自己的模板还能上传替换。</p>
+      </div>
+
+      <div class="c">
+        <div class="h"><span class="ico">导</span><span class="t">看守所一键导航</span></div>
+        <p>吉安 13 家看守所，高德 / 百度 <b>点开就走</b>，不必再翻群聊找位置；地址、联系电话同屏显示。</p>
+      </div>
+
+      <div class="c">
+        <div class="h"><span class="ico">见</span><span class="t">刑事会见提纲</span><span class="ai">需 AI</span></div>
+        <p>把案情讲一讲，自动产出首次会见提纲＋<b>37 天节点</b>＋江西量刑细则提示，可下载打印；接 DeepSeek 后还能按罪名定制。</p>
+      </div>
+
+      <div class="c">
+        <div class="h"><span class="ico">析</span><span class="t">案件案例分析</span><span class="ai">需 AI</span></div>
+        <p>输入民事 / 商事 / 行政案情，输出<b>争议焦点 · 请求与抗辩 · 初步分析 · 风险提示 · 下一步</b>；先检索真实法条类案再生成，可导出 Word。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工具条 -->
+  <div class="tools">
+    <div class="th">
+      <b>五大条线 · 30 多个办案工具</b>
+      <span>刑事 / 民商事 / 行政 / 非诉 / 破产</span>
+      <span class="r">产出一键导出 Word</span>
+    </div>
+    <div class="chips">
+      <i class="k">上诉·再审·执行期限</i><i>诉讼费计算</i><i>LPR 分段利息</i><i>经济补偿金 N/N+1/2N</i>
+      <i>人身损害赔偿（江西 2025）</i><i>工伤待遇（江西）</i><i>证据清单</i><i>合同审查 29 问</i>
+      <i>法律意见书骨架</i><i>37 天黄金期速查</i><i>行政复议·诉讼期限</i><i>行政处罚·许可期限</i>
+      <i>债权申报公告</i><i>清偿顺序</i><i>管理人报酬</i><i>金额转大写</i><i>日期推算</i>
+    </div>
+  </div>
+
+  <!-- 承诺 -->
+  <div class="promise">
+    <div class="p">
+      <div class="n">0 1</div>
+      <div class="h">完全免费 · 开源</div>
+      <div class="d">MIT 开源，无广告、无会员、无隐藏收费；代码公开可查，谁都能拿去用、拿去改。</div>
+    </div>
+    <div class="p">
+      <div class="n">0 2</div>
+      <div class="h">数据只存本机</div>
+      <div class="d">开庭安排、案件信息只存你自己的浏览器，不传服务器；AI 用你自己的 Key。</div>
+    </div>
+    <div class="p">
+      <div class="n">0 3</div>
+      <div class="h">越用越准 · 一起共建</div>
+      <div class="d">页内「关于·共建」可提数据、提建议、提需求；核对后统一入库，大家都受益。</div>
+    </div>
+  </div>
+
+  <!-- 页脚 -->
+  <footer>
+    <div class="f-main">
+      <div class="f-name">
+        江西吉泰律师事务所 · 王吉成律师
+        <small>免费给全市律师同仁使用，欢迎转给身边的同行</small>
+      </div>
+      <div class="f-ct">
+        微信 <b class="wx">lawyer_wang_zz</b>　电话 <b>183-0796-5661</b><br>
+        数据有误、想加功能、用着不顺手，都可以直接找我
+      </div>
+    </div>
+    <div class="f-slogan">
+      通讯录多一条准确的号码，可能就少跑一趟冤枉路。<b>AI 时代的效率红利，我们一起享用。</b>
+    </div>
+  </footer>
+
+</body>
+</html>
