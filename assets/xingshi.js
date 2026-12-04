@@ -328,10 +328,10 @@
     b.disabled = !ok;
     b.title = ok
       ? (legal
-        ? "调用你配置的大模型，并先从北大法宝 / 元典检索本案罪名真实法条后再定制（防幻觉）"
+        ? "调用你配置的大模型，并先从北大法宝 / 元典检索本案罪名的法条、司法解释与江西省类案后再定制（防幻觉）"
         : web
-        ? "调用你配置的大模型 + 联网检索（DeepSeek 网页级引用）定制提纲，法条仍需人工核对"
-        : "调用你配置的大模型定制提纲要点（未接任何检索，输出的法条务必人工核对）")
+        ? "调用你配置的大模型 + 联网检索（查法条、司法解释与江西类案，附引用）定制提纲，结果仍需人工核对"
+        : "调用你配置的大模型定制提纲要点（未接任何检索，输出的法条与案例务必人工核对）")
       : "先到「律师工具 → AI 助手 → AI 接入设置」配置你的 API Key（只存本机浏览器）";
   }
 
@@ -353,46 +353,73 @@
                 window.JantaiAI.webToolsAvailable && window.JantaiAI.webToolsAvailable();
     if (b) { b.disabled = true; b.textContent = "🤖 AI 生成中…"; }
     st.textContent = legalReady
-      ? "⏳ 正在检索罪名法条（法宝 / 元典）并调用大模型定制…（30～60 秒属正常）"
+      ? "⏳ 正在检索罪名法条/司法解释与江西省类案（法宝 / 元典）并调用大模型定制…（30～60 秒属正常）"
       : (webOn
-        ? "⏳ 正在联网检索法条（DeepSeek 联网搜索）并定制提纲…（30～90 秒属正常）"
+        ? "⏳ 正在联网检索法条、司法解释与江西类案（DeepSeek 联网搜索）并定制提纲…（30～90 秒属正常）"
         : "⏳ 正在调用你配置的大模型定制提纲（20～60 秒属正常）…");
     st.style.color = "";
+    /* 检索两路并行：① 罪名法条+司法解释 ② 江西省类案判例（语义检索，query 带「江西省」） */
     var groundP = (legalReady && charge)
-      ? window.JantaiLegal.laws(charge + " 构成要件 立案追诉标准 量刑情节", { size: 5 }).catch(function () { return null; })
+      ? Promise.allSettled([
+          window.JantaiLegal.laws(charge + " 刑法 司法解释 立案追诉标准 量刑 数额", { size: 6 }),
+          window.JantaiLegal.cases("江西省 " + charge, { size: 4 })
+        ])
       : Promise.resolve(null);
 
-    groundP.then(function (g) {
-      var lawText = "";
-      var srcNote = "";
-      if (g && g.items && g.items.length) {
-        g.items.forEach(function (a, i) {
-          var noTxt = a.no ? (a.no.indexOf("第") === 0 ? a.no : "第" + a.no + "条") : "";
-          lawText += "【法条" + (i + 1) + "】" + (a.title ? "《" + a.title + "》" : "")
-            + (noTxt ? noTxt + "：" : "：")
-            + a.content.replace(/\s+/g, " ").slice(0, 220) + (a.url ? "（" + a.url + "）" : "") + "\n";
-        });
-        srcNote = "依据来源：" + (g.provider === "pkulaw" ? "北大法宝" : "元典") + "（检索到 " + g.items.length + " 条真实法条）";
-      } else if (webOn) {
-        srcNote = "联网检索（DeepSeek 网页级引用，务必核对）";
+    groundP.then(function (rs) {
+      var lawText = "", caseText = "", srcNote = "", gProvider = null;
+      if (rs) {
+        var lawR = rs[0], caseR = rs[1];
+        if (lawR.status === "fulfilled" && lawR.value.items && lawR.value.items.length) {
+          gProvider = lawR.value.provider;
+          lawR.value.items.forEach(function (a, i) {
+            var noTxt = a.no ? (a.no.indexOf("第") === 0 ? a.no : "第" + a.no + "条") : "";
+            lawText += "【法条" + (i + 1) + "】" + (a.title ? "《" + a.title + "》" : "")
+              + (noTxt ? noTxt + "：" : "：")
+              + a.content.replace(/\s+/g, " ").slice(0, 220) + (a.url ? "（" + a.url + "）" : "") + "\n";
+          });
+        }
+        if (caseR.status === "fulfilled" && caseR.value.items && caseR.value.items.length) {
+          gProvider = gProvider || caseR.value.provider;
+          caseR.value.items.forEach(function (a, i) {
+            caseText += "【类案" + (i + 1) + "】" + (a.title || "（无题）") + (a.court ? "（" + a.court + "）" : "") + "："
+              + (a.gist || "").replace(/\s+/g, " ").slice(0, 200) + (a.url ? "（" + a.url + "）" : "") + "\n";
+          });
+        }
+        var lawCnt = lawText ? lawText.split("\n").filter(Boolean).length : 0;
+        var caseCnt = caseText ? caseText.split("\n").filter(Boolean).length : 0;
+        if (lawCnt || caseCnt) {
+          srcNote = "依据来源：" + (gProvider === "pkulaw" ? "北大法宝" : "元典")
+            + "（法条/司法解释 " + lawCnt + " 条 · 江西类案 " + caseCnt + " 篇）";
+        } else if (webOn) {
+          srcNote = "联网检索（DeepSeek 网页级引用，务必核对）";
+        }
       }
-      var sys = "你是一名资深刑事辩护律师的办案助理，协助准备犯罪嫌疑人首次会见提纲。规则："
+      /* 默认提示词：完整会见提纲必须覆盖 核实重点 + 法条/司法解释 + 江西类案 + 司法观点 + 程序 + 后续动作 */
+      var sys = "你是一名资深刑事辩护律师的办案助理，协助准备犯罪嫌疑人首次会见提纲。"
+        + "一份完整的首次会见提纲必须包含：本案需要核实的重点事项、罪名的法律规定与司法解释、江西省类案判例、其他相关司法观点、程序权利告知、家属委托确认与下一步动作——缺一项就不算完整。"
+        + "硬性规则："
         + "1）输出 Markdown 格式的会见提纲，以可执行的提问式要点为主；"
-        + "2）紧密结合给定的案情与提纲底稿，突出本案特有的核实要点、程序节点与风险提示，不要泛泛而谈；"
-        + "3）涉及法条必须写明法律名称与条文号：若下方提供了【检索到的法条】，只允许引用这些条文；"
+        + "2）紧密结合给定的案情与提纲底稿，围绕涉嫌罪名的构成要件逐项设计核实问题，突出本案特有要点，不要泛泛而谈；"
+        + "3）法条与司法解释必须写明法律名称与条文号：若下方提供了【检索到的法条与司法解释】，只允许引用这些条文；检索未覆盖的条文"
         + (webOn
-          ? "本次已开启联网检索——涉及法条优先用联网检索工具查证官方来源并附链接，查不到或不确定的标注「待人工核对」，严禁编造；"
-          : "未提供检索结果时，只引用确定性高的现行条文并标注「待人工核对」，不确定就不要写，严禁编造法条与案例；")
-        + "4）当事人一律用「某某某」指代；"
-        + "5）结构参考：会见目标 → 逐项核实要点 → 程序权利告知 → 家属委托与费用确认 → 下一步动作；"
-        + "6）结尾单独一行写明：「AI 生成内容仅供参考，不构成法律意见，引用前务必人工核对」。";
+          ? "优先用联网检索工具查证官方来源并附链接，查不到或不确定的标注「待人工核对」；"
+          : "如实标注「需人工补充检索」，不确定就不要写；")
+        + "严禁凭记忆编造条号或条文内容；"
+        + "4）江西省类案判例只允许引用【检索到的江西省类案】，写明案号/法院/裁判要旨；没有检索到就如实写「未检索到江西省类案，建议人工到中国裁判文书网、人民法院案例库补充检索」，严禁编造案例；"
+        + "5）其他司法观点（量刑指导意见、立案追诉标准、权威裁判观点等）同样只允许来自检索结果，检索不到就如实说明；"
+        + "6）当事人一律用「某某某」指代；"
+        + "7）结构：一、会见目标 → 二、本案需要核实的重点事项（提问清单，按构成要件分组）→ 三、罪名的法律规定与司法解释 → 四、江西省类案判例与裁判观点 → 五、其他相关司法观点（量刑 / 追诉标准等）→ 六、程序权利告知（含 37 天节点与认罪认罚）→ 七、家属委托与费用确认 → 八、下一步动作（按优先级排列）；"
+        + "8）结尾单独一行写明：「AI 生成内容仅供参考，不构成法律意见，引用前务必人工核对」。";
       var user = "【案情情况】\n" + (brief || "（未填，请按常见首次会见通用要点输出）")
         + "\n\n【涉嫌罪名】" + (charge || "未确定")
         + (detained ? "\n【刑事拘留日期】" + detained + "（请据此核对刑拘→提请批捕 37 天节点）" : "")
-        + (lawText ? "\n\n【检索到的本案罪名相关法条（引用只限这些，来源：" + (g.provider === "pkulaw" ? "北大法宝" : "元典") + "）】\n" + lawText
-                    : "\n\n【法条要求】" + (webOn ? "可用联网检索工具查证法条官方来源并附链接；查不到的标注「待人工核对」" : "未接入法律检索库：涉及法条务必标注「待人工核对」，严禁编造条号"))
+        + (lawText ? "\n\n【检索到的本案罪名法条与司法解释（引用只限这些，来源：" + (gProvider === "pkulaw" ? "北大法宝" : "元典") + "）】\n" + lawText
+                    : "\n\n【法条要求】" + (webOn ? "可用联网检索工具查证刑法条文与司法解释的官方来源并附链接；查不到的标注「待人工核对」" : "未检索到：涉及法条与司法解释务必标注「需人工补充检索」，严禁编造条号"))
+        + (caseText ? "\n\n【检索到的江西省类案（引用只限这些）】\n" + caseText
+                    : "\n\n【类案要求】" + (webOn ? "可用联网检索工具尝试查找江西省内同类案件判例并附链接；查不到的如实说明" : "未检索到江西省类案：如实写「未检索到，建议人工补充检索」，严禁编造案例"))
         + "\n\n【工作台已生成的提纲底稿（在此基础上定制，不要简单重复）】\n" + lastOutline.md
-        + "\n\n请输出定制化的首次会见提纲（Markdown）。";
+        + "\n\n请输出完整定制化的首次会见提纲（Markdown，按规则第 7 条的八段结构，五段之内不能留空——检索不到的内容如实说明并给人工补充检索指引）。";
       return window.JantaiAI.chat([
         { role: "system", content: sys },
         { role: "user", content: user }
@@ -411,8 +438,8 @@
         + '<div class="card" style="max-height:60vh;overflow:auto;padding:12px 14px"><pre style="white-space:pre-wrap;word-break:break-word;margin:0;font-family:inherit;font-size:13.5px;line-height:1.8">'
         + esc(aiOutline.md) + "</pre></div>"
         + '<p class="hint" style="margin-top:8px">🤖 以上由你配置的 AI 模型生成'
-        + (srcNote ? "，" + esc(srcNote) : "（未接入法律检索库，法条可能有幻觉）")
-        + '，仅供参考，不构成法律意见——引用的法条与案例务必人工核对后再用。</p>';
+        + (srcNote ? "，" + esc(srcNote) : "（未接入法律检索库，法条与案例可能有幻觉）")
+        + '，仅供参考，不构成法律意见——提纲中标注「需人工补充检索 / 待人工核对」的部分，务必人工补查后再用。</p>';
       var dl = $("#m-ai-dl");
       if (dl) dl.addEventListener("click", function () {
         var a = document.createElement("a");

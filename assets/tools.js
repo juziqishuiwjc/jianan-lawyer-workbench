@@ -1602,21 +1602,17 @@
         "DeepSeek 联网检索也未生效——纯靠大模型分析<b>可能编造法条（幻觉）</b>，生成的法条与案例务必逐条人工核对。</p>");
     return '<div class="fields" style="padding:12px 17px 6px">' + banner
       + '<div class="form-grid">'
-      + '<label>案件类型<em>*</em><select id="a-type"><option value="民事">民事诉讼</option><option value="商事">商事（仲裁/诉讼）</option><option value="行政">行政诉讼</option></select></label>'
-      + '<label>检索增强<select id="a-src"><option value="auto">自动（优先元典，其次法宝）</option><option value="yuandian">仅元典</option><option value="pkulaw">仅北大法宝</option><option value="none">不检索（仅模型，有幻觉风险）</option></select></label>'
-      + '<label class="full">案情描述 <em>*</em>（时间、人物关系、经过、金额/行为，越具体分析越准；当事人可写某甲某乙）<textarea id="a-facts" rows="6" placeholder="例：2025年3月，某甲（出借人）借给某乙（借款人）20万元，口头约定月息1.5分，未签书面合同。2026年1月起某乙不再付息，经催告仍拖欠本金……"></textarea></label>'
-      + '<label class="full">我方诉求 / 分析目标（选填）<input type="text" id="a-claim" placeholder="例：我方代理原告，想起诉追回本息，想评估胜诉点与证据缺口"></label>'
-      + "</div></div>";
+      + '<label class="full">把案情讲一讲 <em>*</em>（像跟同事讲案子一样：谁、出了什么事、你是哪一方、想达到什么目的——想到哪写到哪，不用分条整理；当事人可写某甲某乙）<textarea id="a-facts" rows="8" placeholder="例：我是原告方。2025年3月，我借给朋友某乙20万元，口头约定月息1.5分，没签书面借款合同。他从2026年1月起就不付利息了，本金一直拖着不还，微信催了好几次都只说「等等」。我手里只有银行转账记录和微信聊天记录，想起诉他把本息都要回来，不知道这些证据够不够，胜算有多大……"></textarea></label>'
+      + "</div>"
+      + '<p class="hint" style="margin:2px 0 10px">只填这一个框就够了——案件类型、当事人、诉求 AI 会自动从案情里识别；生成内容含：争议焦点 → 双方请求与抗辩 → 逐焦点分析（引法条）→ 风险 → 下一步动作建议，并附本次检索到的法条/类案原文链接。</p>'
+      + "</div>";
   };
 
   TOOL_BUILDERS["analysis.case"] = function () {
     var st = $("#t-status");
-    var type = $("#a-type").value;
     var facts = ($("#a-facts").value || "").trim();
-    var claim = ($("#a-claim").value || "").trim();
-    var src = $("#a-src").value;
     if (facts.length < 30) {
-      st.textContent = "❌ 案情描述太短（至少 30 字）——把时间、人物关系、经过、金额讲清楚，分析才有价值。";
+      st.textContent = "❌ 案情太短（至少 30 字）——把「谁、出了什么事、你是哪一方、想要什么」讲清楚，分析才有价值。";
       st.style.color = "";
       return;
     }
@@ -1625,9 +1621,9 @@
       st.style.color = "";
       return;
     }
-    var legalOn = src !== "none" && window.JantaiLegal && window.JantaiLegal.hasAny();
-    /* 第二层：没配专业库 Key，但配了官方 DeepSeek Key → 开联网检索（DeepSeek 服务端查证、附引用） */
-    var webOn = !legalOn && src !== "none" && window.JantaiAI &&
+    /* 检索自动升级：专业库（元典/法宝）→ DeepSeek 联网检索 → 纯模型（强警示） */
+    var legalOn = window.JantaiLegal && window.JantaiLegal.hasAny();
+    var webOn = !legalOn && window.JantaiAI &&
                 window.JantaiAI.webToolsAvailable && window.JantaiAI.webToolsAvailable();
     st.style.color = "";
     st.textContent = legalOn ? "⏳ 正在从法宝 / 元典检索法条与类案（约 5～20 秒）…"
@@ -1637,8 +1633,8 @@
     if (gen) gen.disabled = true;
 
     var groundP = legalOn
-      ? window.JantaiLegal.ground(facts.slice(0, 400), { provider: src, size: 5 })
-      : Promise.resolve({ ok: false, lawItems: [], caseItems: [], sourceName: "", errors: [legalOn ? "检索失败" : (src === "none" ? "已选择不检索" : "未配置法律检索 Key")] });
+      ? window.JantaiLegal.ground(facts.slice(0, 400), { provider: "auto", size: 5 })
+      : Promise.resolve({ ok: false, lawItems: [], caseItems: [], sourceName: "", errors: [legalOn ? "检索失败" : "未配置法律检索 Key"] });
 
     groundP.then(function (g) {
       var lawLines = "";
@@ -1655,16 +1651,15 @@
       });
 
       var sys = "你是资深律师的办案助理，对案件做初步分析（供承办律师参考，不构成法律意见）。硬性规则："
+        + "0）案件类型（民事/商事/行政）、当事人是谁、哪一方委托、诉求是什么——全部由你从案情里自行判断，并在输出开头用一句话注明你的判断，不必向用户追问；"
         + (lawLines
           ? "1）引用法条时只允许使用【检索到的法条】中出现的法律名称与条文号，逐条标注（如「依据《民法典》第188条」）；检索结果里没有的，写「未检索到相关法条，需人工补充检索」，严禁凭记忆编造法条号、条文内容或案例；"
           : "1）你可以使用联网检索工具查证法律法规、司法解释与权威来源；引用时必须写明法律名称与条文号并附来源（网址/官方名称），检索不到或不确定的就如实写「未能检索到，需人工核实」，严禁凭记忆编造法条号或条文内容；")
         + "2）类案只能引用【检索到的类案】（联网检索的裁判文书引用需附来源）；"
         + "3）当事人一律用「某甲/某乙」指代；"
-        + "4）输出 Markdown，结构：一、争议焦点（2～4 个）→ 二、双方可能的请求与抗辩 → 三、初步法律分析（逐焦点展开，引用法条）→ 四、风险与不确定性 → 五、建议的下一步动作（证据补强 / 检索方向 / 程序选择）；"
+        + "4）输出 Markdown，结构：〇、案件类型与委托立场（一句话）→ 一、争议焦点（2～4 个）→ 二、双方可能的请求与抗辩 → 三、初步法律分析（逐焦点展开，引用法条）→ 四、风险与不确定性 → 五、建议的下一步动作（证据补强 / 检索方向 / 程序选择）；"
         + "5）结尾单独一行：「本分析由 AI 结合检索结果生成，仅供参考，不构成法律意见，使用前务必人工核对」。";
-      var usr = "【案件类型】" + type + "\n"
-        + "【案情描述】\n" + facts + "\n"
-        + (claim ? "【我方诉求 / 分析目标】" + claim + "\n" : "")
+      var usr = "【案情描述】\n" + facts + "\n"
         + "\n【检索到的法条（分析只允许引用这些）】\n" + (lawLines || "（本次未检索到法条——请在分析中如实标注「未检索到相关法条，需人工补充检索」，严禁编造）") + "\n"
         + "\n【检索到的类案】\n" + (caseLines || "（本次未检索到类案）") + "\n\n"
         + "请输出案件初步分析（Markdown）。";
@@ -1672,7 +1667,7 @@
         [{ role: "system", content: sys }, { role: "user", content: usr }],
         { temperature: 0.3, timeout: 240000, webTools: webOn && !lawLines }
       ).then(function (txt) {
-        var md = /^#{1,3}\s/m.test(txt) ? String(txt).trim() : "# 案件初步分析（" + type + "）\n\n" + String(txt).trim();
+        var md = /^#{1,3}\s/m.test(txt) ? String(txt).trim() : "# 案件初步分析\n\n" + String(txt).trim();
         var srcLine = g.sourceName ? "依据来源：" + g.sourceName + "（法条 " + g.lawItems.length + " 条 · 类案 " + g.caseItems.length + " 篇）"
                    : (webOn ? "依据来源：DeepSeek 联网检索（网页级引用，权威性弱于法宝/元典，务必点开核对）"
                             : "未启用检索（纯模型分析，注意幻觉）");
@@ -1694,7 +1689,7 @@
         var md2 = md + refs;
         var doc = window.JantaiDocx.mdToDoc(md2);
         doc.meta = ["AI 初步分析 · " + nowStr() + " · " + srcLine + " · 不构成法律意见，使用前务必人工核对"];
-        showDoc(doc, "案件分析_" + type + "_" + nowStr().slice(5, 16).replace(/[\s:]/g, ""),
+        showDoc(doc, "案件分析_" + nowStr().slice(5, 16).replace(/[\s:]/g, ""),
           srcLine.indexOf("未启用") > -1
             ? "⚠️ 分析完成（未检索增强）。所有法条与案例务必人工核对，谨防幻觉。"
             : "✅ 分析完成（" + srcLine + "）。引用的法条/来源已附链接，务必点开人工核对后再用。");
