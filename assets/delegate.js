@@ -95,6 +95,7 @@
       { k: "lawyerTel", t: "TEL", l: "律师电话", d: "", lock: 1 },
       { k: "firm", t: "FIRM", l: "律师事务所（全称）", d: "", lock: 1, ph: "如 江西XX律师事务所" },
       { k: "firmShort", t: "FIRMSHORT", l: "律所简称", d: "", ph: "如 吉泰 / 盈科（案号代字与落款用）" },
+      { k: "firmAddr", t: "FIRM_ADDR", l: "律所地址（页眉用）", d: "", ph: "如 江西省XX市XX区XX路XX号XX大厦XX楼（不填则页眉地址留空）" },
       { k: "clientName", t: "CLT", l: "委托人", d: "", lock: 1 },
       { k: "clientTel", t: "CT_TEL", l: "委托人电话", d: "", lock: 1, ph: "必填" },
       { k: "clientAddr", t: "ADDR", l: "委托人住址", d: "", lock: 1, ph: "必填（冲突审查表用）" }
@@ -420,7 +421,7 @@
     var btnReset = $("#btn-reset-case", main);
     if (btnReset) btnReset.addEventListener("click", function () {
       if (!confirm("清空案件信息？（律师、电话等本所信息保留）")) return;
-      var keep = ["year", "lawyer", "lawyerTel", "firm", "firmShort"];
+      var keep = ["year", "lawyer", "lawyerTel", "firm", "firmShort", "firmAddr"];
       for (var g in FIELDS) FIELDS[g].forEach(function (f) {
         if (keep.indexOf(f.k) < 0) S.val[f.k] = f.d || "";
       });
@@ -509,7 +510,7 @@
     var reg = { REG_DATE: v.REG_DATE, STAGE: v.STAGE, TARGET: v.TARGET, DEPT: v.DEPT,
                 SRC: v.SRC, MAIN: v.MAIN, CO: v.CO, AUX: v.AUX, NOTE: v.NOTE,
                 YY: v.YY, WZI: v.WZI, NO: v.NO, CLT: v.CLT, CT_TEL: v.CT_TEL,
-                FIRM: v.FIRM, FIRMSHORT: v.FIRMSHORT };
+                FIRM: v.FIRM, FIRMSHORT: v.FIRMSHORT, FIRM_ADDR: v.FIRM_ADDR };
     if (S.type === "criminal") {
       reg.CAUSE = (v.SUS + " " + rawChg.replace(/罪$/, "")).trim();
       reg.ORG = normOrg(v.ORG);
